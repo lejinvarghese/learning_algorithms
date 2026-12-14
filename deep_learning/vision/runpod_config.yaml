@@ -1,0 +1,52 @@
+# RunPod Configuration for FLUX LoRA Training
+# This config is optimized for cloud GPU deployment
+
+project_name: "flux-lora-runpod"
+output_dir: "/workspace/outputs"
+data_dir: "/workspace/data"
+
+# Model - FLUX
+model_name: "black-forest-labs/FLUX.1-dev"
+
+# LoRA settings
+lora_rank: 16
+lora_alpha: 16.0
+lora_dropout: 0.1
+
+# Training (optimized for cloud)
+learning_rate: 0.0001
+batch_size: 1
+num_epochs: 3
+gradient_accumulation_steps: 4
+mixed_precision: "bf16"  # Use bf16 for modern GPUs (A100, H100)
+
+# DeviantArt scraping
+# SET THESE AS ENVIRONMENT VARIABLES IN RUNPOD:
+# - DEVIANTART_URL
+# - DEVIANTART_CLIENT_ID
+# - DEVIANTART_CLIENT_SECRET
+deviantart_url: ""  # Will be read from env
+deviant_client_id: ""  # Will be read from env
+deviant_client_secret: ""  # Will be read from env
+max_images: 200
+
+# Image processing
+resolution: 1024
+use_bucketing: true
+bucket_step: 64
+
+# Captioning strategy
+caption_mode: "trigger"  # Use "blip" if you want detailed captions (slower)
+
+# Monitoring
+use_wandb: true
+wandb_project: "flux-lora-runpod"
+
+# Google Cloud Storage for checkpoint saving
+# SET THESE AS ENVIRONMENT VARIABLES IN RUNPOD:
+# - GCS_BUCKET (your bucket name)
+# - GOOGLE_APPLICATION_CREDENTIALS (path to credentials JSON)
+use_gcs: true
+gcs_bucket: ""  # Will be read from env
+gcs_prefix: "lora-checkpoints"
+gcs_credentials_path: "/workspace/gcs-credentials.json"

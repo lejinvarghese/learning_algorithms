@@ -5,6 +5,9 @@ Configuration for FLUX LoRA training.
 import os
 from dataclasses import dataclass, field
 import yaml
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 @dataclass
@@ -17,7 +20,8 @@ class Config:
     data_dir: str = "data"
 
     # Model - FLUX only
-    model_name: str = "black-forest-labs/FLUX.1-dev"
+    model_name: str = "black-forest-labs/FLUX.2-klein-base-9B"
+    max_sequence_length: int = 512  # Qwen3 text encoder context length
 
     # LoRA settings (optimized for 2025)
     lora_rank: int = 16
@@ -33,8 +37,8 @@ class Config:
 
     # DeviantArt scraping
     deviantart_url: str = ""
-    deviant_client_id: str = ""
-    deviant_client_secret: str = ""
+    deviant_client_id: str = field(default_factory=lambda: os.getenv("DEVIANTART_CLIENT_ID", ""))
+    deviant_client_secret: str = field(default_factory=lambda: os.getenv("DEVIANTART_CLIENT_SECRET", ""))
     max_images: int = 200
 
     # Image processing
@@ -48,6 +52,12 @@ class Config:
     # Monitoring
     use_wandb: bool = False
     wandb_project: str = "flux-lora-training"
+
+    # Cloud storage for checkpoints
+    use_gcs: bool = False
+    gcs_bucket: str = ""
+    gcs_prefix: str = "lora-checkpoints"
+    gcs_credentials_path: str = ""  # Path to GCS credentials JSON (optional)
 
     @classmethod
     def from_yaml(cls, path: str) -> "Config":

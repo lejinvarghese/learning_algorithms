@@ -1,359 +1,306 @@
-# LoRA Personal Taste Training Pipeline
+# FLUX LoRA Personal Taste Training Pipeline
 
-A modern, production-ready pipeline for training LoRA (Low-Rank Adaptation) checkpoints that capture your personal artistic taste from DeviantArt favorites. Built with 2025's best practices and latest Stable Diffusion models.
+Train personalized FLUX LoRA adapters from your DeviantArt favorites. Optimized for RunPod deployment with automatic GCS checkpoint saving.
 
-## 🌟 Features
+## ✨ Features
 
-- **Latest Models**: Support for Stable Diffusion 3.5, FLUX.1, and SDXL
-- **Advanced LoRA**: rsLoRA, optimized hyperparameters, Min-SNR weighting
-- **Smart Data Pipeline**: DeviantArt scraping, automatic captioning, bucketing
-- **Cloud Deployment**: SkyPilot integration for scalable GCP training
-- **Modern Architecture**: Modular, async, type-safe Python codebase
-- **Comprehensive Monitoring**: W&B integration, TensorBoard, sample generation
+- 🎨 **DeviantArt Scraping** - Automatically download images from your favorites
+- 🤖 **Smart Captioning** - Aesthetic-focused triggers or BLIP captions
+- 🚀 **FLUX Training** - Modern flow matching with dual text encoders (CLIP + T5)
+- ☁️ **Cloud Ready** - One-command RunPod deployment
+- 💾 **GCS Integration** - Automatic checkpoint upload to Google Cloud Storage
+- 📊 **W&B Monitoring** - Track training progress in real-time
 
 ## 🚀 Quick Start
 
-### 1. Setup
+### Local Development
 
 ```bash
-# Clone and install
-git clone <your-repo>
+# Clone repository
+git clone <your-repo-url>
 cd vision
-pip install -e .
 
-# Or install from requirements
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate  # or `venv\Scripts\activate` on Windows
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Configure (edit with your credentials)
+cp config.yaml my_config.yaml
+
+# Run full pipeline
+python main.py --mode full --config my_config.yaml
 ```
 
-### 2. Configuration
+### RunPod Deployment (Recommended)
 
-```bash
-# Create default config
-python scripts/create_default_config.py
+**5-Minute Setup:**
 
-# Edit config.yaml with your settings:
-# - DeviantArt favorites URL
-# - API credentials  
-# - Training parameters
-```
+1. **Create RunPod Pod**
+   - GPU: RTX 4090 (24GB) or A100 (40GB+)
+   - Template: RunPod PyTorch 2.1
+   - Container Disk: 50GB
 
-### 3. Local Training
-
-```bash
-# Run full pipeline (scrape → process → train)
-python main.py --mode full
-
-# Or run individual steps
-python main.py --mode scrape    # Just scrape images
-python main.py --mode process   # Just process data
-python main.py --mode train     # Just train model
-```
-
-### 4. Cloud Training (Recommended)
-
-```bash
-# Install SkyPilot
-pip install skypilot-nightly[gcp]
-
-# Setup GCP credentials
-sky check
-
-# Launch training on cloud
-sky launch sky.yaml
-
-# Monitor progress
-sky logs lora-personal-taste --follow
-```
-
-## 📖 Detailed Guide
-
-### DeviantArt Setup
-
-1. **Get API Credentials**:
-   - Go to [DeviantArt Developers](https://www.deviantart.com/developers/)
-   - Create an application
-   - Copy Client ID and Secret to `config.yaml`
-
-2. **Configure Scraping**:
-   ```yaml
-   deviantart:
-     favorites_url: "https://www.deviantart.com/USERNAME/favourites"
-     client_id: "your_client_id"
-     client_secret: "your_client_secret"
-     max_images: 200
-     include_mature: false
+2. **Set Environment Variables** in RunPod:
+   ```bash
+   DEVIANTART_URL=https://www.deviantart.com/YOUR_USERNAME/favourites
+   DEVIANTART_CLIENT_ID=your_client_id
+   DEVIANTART_CLIENT_SECRET=your_client_secret
+   GCS_BUCKET=your-bucket-name
+   WANDB_API_KEY=your_wandb_key  # optional
    ```
 
-### Model Selection
+3. **Deploy**:
+   ```bash
+   cd /workspace
+   git clone <your-repo-url> flux-lora-training
+   cd flux-lora-training
 
-The pipeline supports multiple model types:
+   # Upload gcs-credentials.json to /workspace/
 
-```yaml
-model:
-  model_type: "stabilityai/stable-diffusion-3.5-large"  # Recommended
-  # Alternatives:
-  # "stabilityai/stable-diffusion-3.5-medium"
-  # "black-forest-labs/FLUX.1-dev"
-  # "black-forest-labs/FLUX.1-schnell" 
-  # "stabilityai/stable-diffusion-xl-base-1.0"
+   # Run quick start
+   bash runpod_quickstart.sh
+   ```
+
+**That's it!** The script will install dependencies, configure everything, and give you a menu to start training.
+
+**Cost:** ~$1.50 for a complete training run (200 images, 3 epochs, ~2 hours)
+
+## 📋 Prerequisites
+
+### For DeviantArt Scraping
+1. Create app at https://www.deviantart.com/developers/
+2. Get `client_id` and `client_secret`
+
+### For GCS Checkpoint Saving
+1. Create GCS bucket: https://console.cloud.google.com/storage
+2. Create service account with Storage Admin role
+3. Download credentials JSON
+
+**Detailed GCS setup:**
+```bash
+# Create bucket
+gcloud storage buckets create gs://your-lora-checkpoints --location=us-central1
+
+# Create service account
+gcloud iam service-accounts create runpod-lora --display-name="RunPod LoRA"
+
+# Grant permissions
+gcloud projects add-iam-policy-binding YOUR_PROJECT_ID \
+    --member="serviceAccount:runpod-lora@YOUR_PROJECT_ID.iam.gserviceaccount.com" \
+    --role="roles/storage.objectAdmin"
+
+# Download credentials
+gcloud iam service-accounts keys create gcs-credentials.json \
+    --iam-account=runpod-lora@YOUR_PROJECT_ID.iam.gserviceaccount.com
 ```
 
-**Model Recommendations**:
-- **SD3.5 Large**: Best for artistic flexibility and style capture
-- **FLUX.1 Dev**: Best for photorealistic results
-- **SDXL**: Good balance of quality and speed
-
-### Training Configuration
-
-Optimized defaults for 2025:
-
-```yaml
-model:
-  lora_rank: 16              # Balanced efficiency/quality
-  lora_alpha: 16.0           # 1:1 ratio for rsLoRA
-  use_rslora: true           # Enable rank-stabilized LoRA
-  mixed_precision: "bf16"    # Best for modern GPUs
-
-training:
-  num_epochs: 3              # Prevent overfitting
-  batch_size: 1              # Conservative for high-res
-  learning_rate: 1e-5        # 2025 recommended
-  min_snr_gamma: 5.0         # Min-SNR weighting
-  lr_scheduler: "cosine_with_restarts"
-```
-
-### Data Processing
-
-The pipeline automatically:
-
-1. **Scrapes** your DeviantArt favorites
-2. **Cleans** and converts images (RGBA→RGB, resize, crop)
-3. **Generates captions** using BLIP
-4. **Creates tags** using WD14 tagger
-5. **Buckets** images by aspect ratio
-6. **Caches latents** for efficient training
-
-## 🏗️ Architecture
+## 📁 Project Structure
 
 ```
-src/
-├── core/
-│   ├── config.py      # Configuration management
-│   └── trainer.py     # Main training loop
-├── data/
-│   ├── scraper.py     # DeviantArt scraping
-│   ├── processor.py   # Data processing pipeline
-│   └── dataset.py     # PyTorch dataset
-└── models/
-    └── stable_diffusion.py  # Model loading & LoRA
+flux-lora-training/
+├── main.py                    # Main entry point
+├── requirements.txt           # Python dependencies
+├── config.yaml               # Configuration template
+├── runpod_config.yaml        # RunPod-optimized config
+│
+├── src/
+│   ├── config.py            # Configuration management
+│   ├── scraper.py           # DeviantArt OAuth2 scraper
+│   ├── processor.py         # Image processing & captioning
+│   ├── dataset.py           # PyTorch dataset with bucketing
+│   ├── trainer.py           # FLUX LoRA trainer
+│   └── cloud_storage.py     # GCS integration
+│
+├── docs/
+│   ├── RUNPOD_DEPLOYMENT.md # Complete deployment guide
+│   └── VALIDATION_REPORT.md # Code validation results
+│
+├── tests/
+│   ├── test_code.py         # Module tests
+│   ├── validate_pipeline.py # End-to-end validation
+│   └── test_config.yaml     # Test configuration
+│
+├── setup_cloud.sh           # Cloud environment setup
+├── runpod_quickstart.sh     # Interactive quick start
+└── Dockerfile               # Container definition
 ```
 
-### Key Components
-
-- **Config System**: Type-safe, validated YAML configuration
-- **Async Scraper**: Rate-limited DeviantArt API client
-- **Smart Processing**: BLIP captioning, WD14 tagging, bucketing
-- **Modern Training**: Min-SNR loss, rsLoRA, gradient checkpointing
-- **Cloud Ready**: SkyPilot integration for scalable deployment
-
-## 🎯 Advanced Usage
-
-### Custom Training Data
+## 🎯 Usage Modes
 
 ```bash
-# Use your own images (put in data/train/)
-python main.py --mode process  # Process existing data
-python main.py --mode train    # Train on processed data
+# Full pipeline (scrape → process → train)
+python main.py --mode full --config config.yaml
+
+# Individual stages
+python main.py --mode scrape --config config.yaml   # Download images
+python main.py --mode process --config config.yaml  # Process & caption
+python main.py --mode train --config config.yaml    # Train LoRA
 ```
 
-### Hyperparameter Tuning
+## ⚙️ Configuration
+
+Key settings in `config.yaml`:
 
 ```yaml
-training:
-  learning_rate: 1e-5        # Start here, adjust based on results
-  batch_size: 1              # Increase if you have more VRAM
-  gradient_accumulation_steps: 4  # Effective batch size = 4
-  num_epochs: 3              # More epochs = more overfitting risk
-  
-model:
-  lora_rank: 16              # Higher = more capacity, slower
-  lora_alpha: 16.0           # Usually equal to rank for rsLoRA
+# Model
+model_name: "black-forest-labs/FLUX.1-dev"
+lora_rank: 16
+lora_alpha: 16.0
+
+# Training
+num_epochs: 3
+batch_size: 1
+learning_rate: 0.0001
+mixed_precision: "bf16"
+
+# Data
+max_images: 200
+resolution: 1024
+caption_mode: "trigger"  # or "blip"
+
+# Cloud Storage
+use_gcs: true
+gcs_bucket: "your-bucket-name"
 ```
 
-### Multi-GPU Training
+## 🎨 Using Your Trained LoRA
 
-The pipeline supports multi-GPU training via PyTorch DDP:
+### Download from GCS
 
 ```bash
-# Local multi-GPU
-torchrun --nproc_per_node=2 main.py --mode train
-
-# Cloud multi-GPU (edit sky.yaml)
-accelerators: A100:2
+gsutil -m cp -r gs://your-bucket/lora-checkpoints/final/ ./my-lora/
 ```
 
-### Experiment Tracking
-
-```yaml
-training:
-  log_with: "wandb"         # or "tensorboard"
-  project_name: "my-lora-project"
-```
-
-### Model Deployment
-
-After training, use your LoRA with any diffusion interface:
+### Generate Images
 
 ```python
-from diffusers import StableDiffusion3Pipeline
-from peft import PeftModel
+from diffusers import FluxPipeline
+import torch
 
-# Load base model
-pipe = StableDiffusion3Pipeline.from_pretrained("stabilityai/stable-diffusion-3.5-large")
+# Load FLUX + your LoRA
+pipe = FluxPipeline.from_pretrained(
+    "black-forest-labs/FLUX.1-dev",
+    torch_dtype=torch.bfloat16
+).to("cuda")
 
-# Load your trained LoRA
-pipe.unet = PeftModel.from_pretrained(pipe.unet, "outputs/checkpoints/best")
+pipe.load_lora_weights("./my-lora")
 
-# Generate with your style
-image = pipe("beautiful woman, masterpiece").images[0]
+# Generate with your aesthetic
+image = pipe(
+    "aesthetic style, beautiful landscape at sunset",
+    num_inference_steps=28,
+    guidance_scale=3.5,
+    height=1024,
+    width=1024
+).images[0]
+
+image.save("output.png")
 ```
 
-## 📊 Monitoring & Debugging
+## 📚 Documentation
 
-### TensorBoard
+- **[RunPod Deployment Guide](docs/RUNPOD_DEPLOYMENT.md)** - Complete deployment walkthrough
+- **[Validation Report](docs/VALIDATION_REPORT.md)** - Code testing and validation results
+- **[Test Scripts](tests/)** - Validation and testing utilities
 
+## 💡 Next Steps
+
+### 1. First-Time Setup
 ```bash
-tensorboard --logdir logs --host 0.0.0.0 --port 6006
+# Validate codebase
+python tests/validate_pipeline.py
+
+# Test with small dataset
+# Edit tests/test_config.yaml
+python main.py --mode full --config tests/test_config.yaml
 ```
 
-### Sample Generation
+### 2. Production Training
+```bash
+# Option A: Local (requires GPU)
+python main.py --mode full --config config.yaml
 
-The pipeline automatically generates samples during training:
-- `outputs/samples/` - Training progress samples
-- `outputs/checkpoints/` - Model checkpoints
-
-### Memory Optimization
-
-For limited VRAM:
-
-```yaml
-model:
-  gradient_checkpointing: true
-  mixed_precision: "fp16"      # Use fp16 instead of bf16
-  
-training:
-  batch_size: 1
-  gradient_accumulation_steps: 8  # Simulate larger batches
+# Option B: RunPod (recommended)
+# Follow RunPod Quick Start above
+bash runpod_quickstart.sh
 ```
+
+### 3. After Training
+```bash
+# Download checkpoints from GCS
+gsutil -m cp -r gs://your-bucket/lora-checkpoints/final/ ./my-lora/
+
+# Test your LoRA
+python -c "
+from diffusers import FluxPipeline
+import torch
+
+pipe = FluxPipeline.from_pretrained(
+    'black-forest-labs/FLUX.1-dev',
+    torch_dtype=torch.bfloat16
+).to('cuda')
+
+pipe.load_lora_weights('./my-lora')
+img = pipe('aesthetic style, portrait').images[0]
+img.save('test.png')
+"
+```
+
+### 4. Iterate & Improve
+- Try different caption modes (`trigger` vs `blip`)
+- Adjust LoRA rank (8, 16, 32)
+- Experiment with learning rate and epochs
+- Train on different image collections
 
 ## 🔧 Troubleshooting
 
-### Common Issues
-
-1. **CUDA Out of Memory**:
-   - Reduce `batch_size` to 1
-   - Enable `gradient_checkpointing`
-   - Use `mixed_precision: "fp16"`
-
-2. **DeviantArt Rate Limiting**:
-   - Increase `rate_limit_delay` in config
-   - Reduce `max_images`
-
-3. **Model Download Issues**:
-   - Ensure you have HuggingFace access to gated models
-   - Check internet connection and disk space
-
-4. **Training Instability**:
-   - Reduce learning rate
-   - Enable Min-SNR weighting
-   - Use gradient clipping
-
-### Debug Mode
-
-```bash
-python main.py --log-level DEBUG --mode train
+### Out of Memory
+```yaml
+batch_size: 1
+resolution: 768  # reduce from 1024
 ```
 
-## 🌐 Cloud Deployment
-
-### SkyPilot Setup
-
-```bash
-# Install SkyPilot
-pip install skypilot-nightly[gcp]
-
-# Setup cloud credentials
-sky check
-
-# Launch training
-sky launch sky.yaml
-
-# Check status
-sky status
-
-# View logs  
-sky logs lora-personal-taste --follow
-
-# Stop when done
-sky stop lora-personal-taste
+### Slow Training
+```yaml
+caption_mode: "trigger"  # faster than BLIP
 ```
 
-### Cost Optimization
+### GCS Upload Fails
+```bash
+# Verify credentials
+export GOOGLE_APPLICATION_CREDENTIALS=/path/to/gcs-credentials.json
+gsutil ls gs://your-bucket/
+```
 
-- Use spot instances (`use_spot: true`)
-- Choose appropriate GPU (V100 vs A100)
-- Monitor training and stop early if needed
-- Auto-shutdown on completion
+## 💰 Cost Estimate
 
-### Storage
-
-- Code synced automatically via `file_mounts`
-- Outputs saved to persistent disk
-- Download results: `sky down lora-personal-taste:~/outputs ./outputs`
-
-## 📈 Performance Tips
-
-### Training Speed
-- Use `mixed_precision: "bf16"` on modern GPUs
-- Enable `xformers` memory efficient attention
-- Use bucketing for variable aspect ratios
-- Gradient checkpointing for memory vs speed tradeoff
-
-### Quality Tips
-- Start with 50-200 high-quality, diverse images
-- Use descriptive filenames (become captions)
-- Mix different art styles for versatility  
-- Train for 2-3 epochs maximum
-- Use Min-SNR weighting for better convergence
-
-### Data Curation
-- Remove low-quality or unrelated images
-- Ensure good variety in poses, lighting, styles
-- Consider mature content filtering
-- Balance dataset (avoid too many similar images)
+| Item | Cost |
+|------|------|
+| RunPod RTX 4090 (2.5 hrs) | $1.25 |
+| GCS Storage (10GB/month) | $0.20 |
+| **Total per training run** | **~$1.50** |
 
 ## 🤝 Contributing
 
-We welcome contributions! Please see:
-- Issues for bugs and feature requests
-- Pull requests for code contributions
-- Discussions for questions and ideas
+Contributions welcome! Please check the issues and submit PRs.
 
 ## 📜 License
 
-MIT License - see LICENSE file for details.
+MIT License - See LICENSE file for details.
 
-## 🙏 Acknowledgments
+## 🙏 Credits
 
-- Stability AI for Stable Diffusion models
-- Black Forest Labs for FLUX models  
-- Hugging Face for diffusers and transformers
-- PEFT team for LoRA implementation
-- DeviantArt for the API
-- SkyPilot for cloud orchestration
+- **Black Forest Labs** - FLUX models
+- **Stability AI** - Diffusion technology
+- **HuggingFace** - diffusers, transformers, PEFT
+- **DeviantArt** - API access
+- **Google Cloud** - Cloud storage
 
 ---
 
-**Happy Training!** 🎨✨
+**Ready to train?** See [RunPod Deployment Guide](docs/RUNPOD_DEPLOYMENT.md) for detailed instructions.
 
-For questions or support, please open an issue or check the discussions.
+**Questions?** Check [Validation Report](docs/VALIDATION_REPORT.md) or open an issue.

@@ -1,138 +1,127 @@
 """
-FLUX LoRA trainer using proper diffusers APIs.
-Simplified to only support FLUX models.
+FLUX.2 Klein LoRA trainer using proper diffusers APIs.
 """
 
 import os
 import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
-from torch.amp import autocast, GradScaler
 import logging
 from tqdm import tqdm
-import wandb
-from diffusers import FluxPipeline, FlowMatchEulerDiscreteScheduler
+from accelerate import Accelerator
+from diffusers import Flux2KleinPipeline
 from peft import LoraConfig, get_peft_model
 import bitsandbytes as bnb
 
 from src.config import Config
 from src.dataset import LoRADataset
+from src.cloud_storage import create_cloud_storage_from_config
 
 logger = logging.getLogger(__name__)
 
+# Qwen3 text encoder layers whose hidden states are concatenated for conditioning,
+# matching Flux2KleinPipeline's own convention.
+TEXT_ENCODER_OUT_LAYERS = (9, 18, 27)
+
 
 class LoRATrainer:
-    """FLUX LoRA trainer for aesthetic fine-tuning."""
+    """FLUX.2 Klein LoRA trainer for aesthetic fine-tuning."""
 
     def __init__(self, config: Config):
         self.config = config
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+        # Accelerate owns gradient accumulation, mixed precision, and device
+        # placement - this replaces the hand-rolled accumulate/backward/step
+        # logic that previously had a loss-scaling bug (forgot to divide by
+        # gradient_accumulation_steps before backward).
+        self.accelerator = Accelerator(
+            gradient_accumulation_steps=config.gradient_accumulation_steps,
+            mixed_precision=config.mixed_precision if config.mixed_precision in ("fp16", "bf16") else "no",
+        )
+        self.device = self.accelerator.device
+        self.use_amp = config.mixed_precision in ["fp16", "bf16"]
+        self.amp_dtype = torch.bfloat16 if config.mixed_precision == "bf16" else torch.float16
 
         # Initialize components
-        self.tokenizer = None  # CLIP tokenizer
-        self.tokenizer_2 = None  # T5 tokenizer
-        self.text_encoder = None  # CLIP-L
-        self.text_encoder_2 = None  # T5-XXL
+        self.tokenizer = None  # Qwen2Tokenizer
+        self.text_encoder = None  # Qwen3ForCausalLM
         self.transformer = None
         self.vae = None
-        self.noise_scheduler = None
         self.pipeline = None
 
         # Training state
         self.global_step = 0
         self.epoch = 0
 
-        # Mixed precision
-        self.use_amp = config.mixed_precision in ["fp16", "bf16"]
-        self.amp_dtype = torch.bfloat16 if config.mixed_precision == "bf16" else torch.float16
-        self.scaler = GradScaler("cuda") if self.use_amp and config.mixed_precision == "fp16" else None
+        # Cloud storage for checkpoints
+        self.cloud_storage = create_cloud_storage_from_config(config)
 
     def setup_model(self):
-        """Load and setup FLUX model components."""
-        logger.info(f"Loading FLUX model: {self.config.model_name}")
+        """Load and setup FLUX.2 Klein model components."""
+        logger.info(f"Loading FLUX.2 Klein model: {self.config.model_name}")
 
-        # Load FLUX pipeline
-        self.pipeline = FluxPipeline.from_pretrained(
+        self.pipeline = Flux2KleinPipeline.from_pretrained(
             self.config.model_name,
             torch_dtype=self.amp_dtype if self.use_amp else torch.float32,
         )
 
-        # Extract components - FLUX has dual text encoders
-        self.tokenizer = self.pipeline.tokenizer  # CLIP tokenizer
-        self.tokenizer_2 = self.pipeline.tokenizer_2  # T5 tokenizer
-        self.text_encoder = self.pipeline.text_encoder  # CLIP-L
-        self.text_encoder_2 = self.pipeline.text_encoder_2  # T5-XXL
+        self.tokenizer = self.pipeline.tokenizer
+        self.text_encoder = self.pipeline.text_encoder
         self.transformer = self.pipeline.transformer
         self.vae = self.pipeline.vae
-
-        # FLUX uses flow matching, not diffusion
-        self.noise_scheduler = FlowMatchEulerDiscreteScheduler.from_pretrained(
-            self.config.model_name,
-            subfolder="scheduler"
-        )
 
         logger.info("Model components loaded successfully")
         self._setup_lora()
 
     def _setup_lora(self):
-        """Setup LoRA configuration for FLUX transformer."""
+        """Setup LoRA configuration for the FLUX.2 transformer."""
         logger.info("Setting up LoRA adapters...")
 
-        # FLUX transformer target modules
+        # Same attention/feed-forward module naming as FLUX.1's transformer
         target_modules = [
             "to_q", "to_k", "to_v", "to_out.0",  # Attention
             "ff.net.0.proj", "ff.net.2"  # Feed-forward
         ]
 
-        # Create LoRA config
         lora_config = LoraConfig(
             r=self.config.lora_rank,
             lora_alpha=self.config.lora_alpha,
             target_modules=target_modules,
             lora_dropout=self.config.lora_dropout,
             bias="none",
-            use_rslora=True  # Enable rsLoRA for better initialization
+            use_rslora=True
         )
 
-        # Apply LoRA to transformer
         self.transformer = get_peft_model(self.transformer, lora_config)
         self.transformer.print_trainable_parameters()
 
-        # Move to device
+        # Frozen components move to device directly; the trainable transformer
+        # goes through accelerator.prepare() later (in setup_optimizer).
         self.transformer.to(self.device)
         self.text_encoder.to(self.device)
-        self.text_encoder_2.to(self.device)
         self.vae.to(self.device)
 
-        # Set training modes
         self.transformer.train()
         self.text_encoder.eval()
-        self.text_encoder_2.eval()
         self.vae.eval()
 
-        # Freeze non-LoRA parameters
         for param in self.text_encoder.parameters():
-            param.requires_grad = False
-        for param in self.text_encoder_2.parameters():
             param.requires_grad = False
         for param in self.vae.parameters():
             param.requires_grad = False
 
-        # Enable gradient checkpointing for memory efficiency
         if hasattr(self.transformer, "enable_gradient_checkpointing"):
             self.transformer.enable_gradient_checkpointing()
 
         logger.info("LoRA setup complete")
 
     def setup_optimizer(self, num_training_steps: int):
-        """Setup optimizer and scheduler with accurate step calculation."""
-        # Get trainable parameters (only LoRA)
+        """Setup optimizer and scheduler, then hand transformer/optimizer/scheduler to Accelerate."""
         trainable_params = [p for p in self.transformer.parameters() if p.requires_grad]
 
         num_trainable = sum(p.numel() for p in trainable_params)
         logger.info(f"Trainable parameters: {num_trainable:,}")
 
-        # Use AdamW8bit for memory efficiency
         self.optimizer = bnb.optim.AdamW8bit(
             trainable_params,
             lr=self.config.learning_rate,
@@ -141,12 +130,15 @@ class LoRATrainer:
             eps=1e-8
         )
 
-        # Cosine scheduler with warmup
         from torch.optim.lr_scheduler import CosineAnnealingLR
         self.scheduler = CosineAnnealingLR(
             self.optimizer,
             T_max=num_training_steps,
             eta_min=self.config.learning_rate * 0.1
+        )
+
+        self.transformer, self.optimizer, self.scheduler = self.accelerator.prepare(
+            self.transformer, self.optimizer, self.scheduler
         )
 
         logger.info(f"Optimizer configured for {num_training_steps} training steps")
@@ -155,8 +147,6 @@ class LoRATrainer:
         """Setup training dataloader."""
         dataset = LoRADataset(
             data_dir=self.config.data_dir,
-            tokenizer=self.tokenizer,
-            tokenizer_2=self.tokenizer_2,
             resolution=self.config.resolution
         )
 
@@ -165,82 +155,98 @@ class LoRATrainer:
 
         logger.info(f"Dataset size: {len(dataset)} images")
 
-        return DataLoader(
+        dataloader = DataLoader(
             dataset,
             batch_size=self.config.batch_size,
             shuffle=True,
             num_workers=4,
             pin_memory=True
         )
+        return self.accelerator.prepare(dataloader)
 
-    def encode_prompt(self, input_ids, input_ids_2):
-        """Encode prompts using both CLIP and T5 encoders."""
+    def encode_prompt(self, captions: list[str]):
+        """Encode captions with the Qwen3 text encoder, matching Flux2KleinPipeline's convention."""
         with torch.no_grad():
-            # Encode with CLIP
-            prompt_embeds = self.text_encoder(
-                input_ids.to(self.device),
-                output_hidden_states=False
-            )[0]
+            texts = [
+                self.tokenizer.apply_chat_template(
+                    [{"role": "user", "content": caption}],
+                    tokenize=False,
+                    add_generation_prompt=True,
+                    enable_thinking=False,
+                )
+                for caption in captions
+            ]
+            inputs = self.tokenizer(
+                texts,
+                return_tensors="pt",
+                padding="max_length",
+                truncation=True,
+                max_length=self.config.max_sequence_length,
+            )
+            input_ids = inputs["input_ids"].to(self.device)
+            attention_mask = inputs["attention_mask"].to(self.device)
 
-            # Encode with T5
-            prompt_embeds_2 = self.text_encoder_2(
-                input_ids_2.to(self.device),
-                output_hidden_states=False
-            )[0]
+            output = self.text_encoder(
+                input_ids=input_ids,
+                attention_mask=attention_mask,
+                output_hidden_states=True,
+                use_cache=False,
+            )
 
-            # Get pooled embeddings from CLIP for conditioning
-            pooled_prompt_embeds = self.text_encoder(
-                input_ids.to(self.device),
-                output_hidden_states=False
-            )[0]
+            out = torch.stack([output.hidden_states[k] for k in TEXT_ENCODER_OUT_LAYERS], dim=1)
+            out = out.to(dtype=self.text_encoder.dtype, device=self.device)
 
-        return prompt_embeds, prompt_embeds_2, pooled_prompt_embeds
+            batch_size, num_layers, seq_len, hidden_dim = out.shape
+            prompt_embeds = out.permute(0, 2, 1, 3).reshape(batch_size, seq_len, num_layers * hidden_dim)
 
-    def compute_loss(self, batch: dict[str, torch.Tensor]) -> torch.Tensor:
-        """Compute training loss for FLUX flow matching."""
-        # Get batch data
+            text_ids = self.pipeline._prepare_text_ids(prompt_embeds).to(self.device)
+
+        return prompt_embeds, text_ids
+
+    def compute_loss(self, batch: dict) -> torch.Tensor:
+        """Compute training loss for FLUX.2 flow matching."""
         pixel_values = batch["pixel_values"].to(self.device)
-        input_ids = batch["input_ids"]
-        input_ids_2 = batch["input_ids_2"]
+        captions = batch["caption"]
+        batch_size = pixel_values.shape[0]
 
-        # Encode images to latents
+        # Encode images to latents, matching the pipeline's own deterministic
+        # (argmax/mode) encode + explicit 2x2 patchify. Note: BatchNorm (vae.bn) is
+        # NOT applied here - that normalization is only used by the pipeline for
+        # separate reference/conditioning image tokens (_encode_vae_image). The
+        # primary latents being denoised stay in prepare_latents' raw, unnormalized
+        # patchified space throughout generation, so training must match that.
         with torch.no_grad():
-            latents = self.vae.encode(pixel_values).latent_dist.sample()
-            latents = (latents - self.vae.config.shift_factor) * self.vae.config.scaling_factor
+            raw_latents = self.vae.encode(pixel_values).latent_dist.mode()
+            latents = self.pipeline._patchify_latents(raw_latents)
 
-        # Get text embeddings from both encoders
-        prompt_embeds, prompt_embeds_2, pooled_prompt_embeds = self.encode_prompt(
-            input_ids, input_ids_2
-        )
+        # Text conditioning (Qwen3 sequence embeddings; no pooled projection)
+        prompt_embeds, text_ids = self.encode_prompt(captions)
 
-        # Sample noise and timesteps (flow matching uses [0, 1] range)
+        # Sample noise and timesteps (flow matching uses [0, 1] range), already in
+        # the patchified latent space - matches how the pipeline samples noise.
         noise = torch.randn_like(latents)
-        batch_size = latents.shape[0]
-
-        # Sample timesteps uniformly for flow matching
         timesteps = torch.rand(batch_size, device=self.device)
 
-        # Flow matching: interpolate between noise and data
-        # x_t = (1 - t) * noise + t * latents
         noisy_latents = (1 - timesteps.view(-1, 1, 1, 1)) * noise + timesteps.view(-1, 1, 1, 1) * latents
-
-        # Convert timesteps to scheduler format (multiply by 1000 for FLUX)
-        timesteps_scaled = (timesteps * 1000).long()
-
-        # Predict the velocity (target for flow matching is latents - noise)
         target = latents - noise
 
-        # Forward pass through transformer
+        packed_noisy_latents = self.pipeline._pack_latents(noisy_latents)
+        packed_target = self.pipeline._pack_latents(target)
+        latent_image_ids = self.pipeline._prepare_latent_ids(noisy_latents).to(self.device)
+
+        # FLUX.2 Klein base is not guidance-distilled - real CFG is used instead,
+        # so no guidance embedding is needed during training.
         model_pred = self.transformer(
-            hidden_states=noisy_latents,
-            timestep=timesteps_scaled,
-            encoder_hidden_states=prompt_embeds_2,  # T5 embeddings go here
-            pooled_projections=pooled_prompt_embeds,  # CLIP pooled embeddings
+            hidden_states=packed_noisy_latents,
+            timestep=timesteps,
+            encoder_hidden_states=prompt_embeds,
+            img_ids=latent_image_ids,
+            txt_ids=text_ids,
+            guidance=None,
             return_dict=False
         )[0]
 
-        # Compute MSE loss
-        loss = F.mse_loss(model_pred.float(), target.float(), reduction="mean")
+        loss = F.mse_loss(model_pred.float(), packed_target.float(), reduction="mean")
 
         return loss
 
@@ -250,40 +256,29 @@ class LoRATrainer:
         total_loss = 0.0
         num_batches = len(dataloader)
 
-        progress_bar = tqdm(dataloader, desc=f"Epoch {self.epoch + 1}/{self.config.num_epochs}")
+        progress_bar = tqdm(
+            dataloader,
+            desc=f"Epoch {self.epoch + 1}/{self.config.num_epochs}",
+            disable=not self.accelerator.is_local_main_process,
+        )
 
         for step, batch in enumerate(progress_bar):
-            # Forward pass with mixed precision
-            if self.use_amp:
-                with autocast(device_type="cuda", dtype=self.amp_dtype):
+            with self.accelerator.accumulate(self.transformer):
+                with self.accelerator.autocast():
                     loss = self.compute_loss(batch)
 
-                # Backward pass with gradient scaling (for fp16 only)
-                if self.scaler is not None:
-                    self.scaler.scale(loss).backward()
-                else:
-                    loss.backward()
-            else:
-                loss = self.compute_loss(batch)
-                loss.backward()
+                # accelerator.backward() divides the loss by
+                # gradient_accumulation_steps internally - no manual scaling needed.
+                self.accelerator.backward(loss)
 
-            # Gradient accumulation
-            if (step + 1) % self.config.gradient_accumulation_steps == 0:
-                # Gradient clipping
-                if self.scaler is not None:
-                    self.scaler.unscale_(self.optimizer)
-                torch.nn.utils.clip_grad_norm_(self.transformer.parameters(), 1.0)
+                if self.accelerator.sync_gradients:
+                    self.accelerator.clip_grad_norm_(self.transformer.parameters(), 1.0)
 
-                # Optimizer step
-                if self.scaler is not None:
-                    self.scaler.step(self.optimizer)
-                    self.scaler.update()
-                else:
-                    self.optimizer.step()
-
+                self.optimizer.step()
                 self.scheduler.step()
                 self.optimizer.zero_grad()
 
+            if self.accelerator.sync_gradients:
                 self.global_step += 1
 
             # Logging
@@ -298,6 +293,7 @@ class LoRATrainer:
 
             # W&B logging
             if self.config.use_wandb and self.global_step % 10 == 0:
+                import wandb
                 wandb.log({
                     "train/loss": loss.item(),
                     "train/avg_loss": avg_loss,
@@ -308,12 +304,14 @@ class LoRATrainer:
 
         return total_loss / num_batches
 
-    def save_checkpoint(self, save_path: str):
-        """Save LoRA checkpoint."""
+    def save_checkpoint(self, save_path: str, upload_to_cloud: bool = True):
+        """Save LoRA checkpoint locally and optionally upload to cloud."""
         os.makedirs(save_path, exist_ok=True)
 
-        # Save LoRA adapter weights
-        self.transformer.save_pretrained(save_path)
+        # Unwrap in case Accelerate wrapped the model (e.g. DDP) - a no-op
+        # in the single-process case, but always correct to call.
+        unwrapped = self.accelerator.unwrap_model(self.transformer)
+        unwrapped.save_pretrained(save_path)
 
         # Save config
         config_path = os.path.join(save_path, "training_config.yaml")
@@ -321,27 +319,41 @@ class LoRATrainer:
 
         logger.info(f"Saved checkpoint to {save_path}")
 
+        # Upload to cloud storage if enabled
+        if upload_to_cloud and self.cloud_storage.use_gcs:
+            logger.info("Uploading checkpoint to GCS...")
+            # Only upload important files (LoRA weights and config)
+            success = self.cloud_storage.upload_directory(
+                local_dir=save_path,
+                remote_path=os.path.basename(save_path),
+                include_patterns=["*.safetensors", "*.bin", "*.yaml", "*.json"]
+            )
+            if success:
+                gcs_url = self.cloud_storage.get_gcs_url(os.path.basename(save_path))
+                logger.info(f"✓ Checkpoint uploaded to: {gcs_url}")
+            else:
+                logger.warning("Failed to upload checkpoint to GCS")
+
     def generate_validation_images(self, prompts: list[str], save_dir: str):
         """Generate validation images to check LoRA quality."""
         logger.info("Generating validation images...")
 
         os.makedirs(save_dir, exist_ok=True)
 
-        # Set to eval mode
-        self.transformer.eval()
+        unwrapped = self.accelerator.unwrap_model(self.transformer)
+        unwrapped.eval()
 
         # Merge LoRA weights temporarily for inference
-        self.transformer = self.transformer.merge_and_unload()
+        merged = unwrapped.merge_and_unload()
 
         # Update pipeline with trained transformer
-        self.pipeline.transformer = self.transformer
+        self.pipeline.transformer = merged
 
         with torch.no_grad():
             for i, prompt in enumerate(prompts):
                 image = self.pipeline(
                     prompt=prompt,
                     num_inference_steps=28,
-                    guidance_scale=3.5,
                     height=self.config.resolution,
                     width=self.config.resolution,
                 ).images[0]
@@ -350,6 +362,7 @@ class LoRATrainer:
                 image.save(image_path)
 
                 if self.config.use_wandb:
+                    import wandb
                     wandb.log({f"validation/image_{i}": wandb.Image(image, caption=prompt)})
 
         # Re-apply LoRA for continued training
@@ -365,13 +378,14 @@ class LoRATrainer:
             bias="none",
             use_rslora=True
         )
-        self.transformer = get_peft_model(self.transformer, lora_config)
-        self.transformer.to(self.device)
-        self.transformer.train()
+        rewrapped = get_peft_model(merged, lora_config)
+        rewrapped.to(self.device)
+        rewrapped.train()
+        self.transformer = self.accelerator.prepare(rewrapped)
 
     def train(self):
         """Main training loop."""
-        logger.info("Starting FLUX LoRA training...")
+        logger.info("Starting FLUX.2 Klein LoRA training...")
 
         # Setup
         self.setup_model()
@@ -385,6 +399,7 @@ class LoRATrainer:
 
         # W&B setup
         if self.config.use_wandb:
+            import wandb
             wandb.init(
                 project=self.config.wandb_project,
                 name=self.config.project_name,
@@ -428,4 +443,5 @@ class LoRATrainer:
         logger.info("Training completed!")
 
         if self.config.use_wandb:
+            import wandb
             wandb.finish()

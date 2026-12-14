@@ -50,21 +50,22 @@ def get_bucket_for_image(width: int, height: int, base_resolution: int = 1024, b
 
 
 class LoRADataset(Dataset):
-    """Dataset for FLUX LoRA fine-tuning with dual tokenizers and bucketing."""
+    """Dataset for FLUX LoRA fine-tuning with aspect ratio bucketing.
+
+    Captions are returned as raw strings - tokenization happens batch-side in the
+    trainer, since FLUX.2's Qwen3 text encoder needs chat-template formatting applied
+    before tokenizing (not something a per-item Dataset transform can do cleanly).
+    """
 
     def __init__(
         self,
         data_dir: str,
-        tokenizer,  # CLIP tokenizer
-        tokenizer_2,  # T5 tokenizer
         resolution: int = 1024,
         caption_ext: str = ".txt",
         use_bucketing: bool = True,
         bucket_step: int = 64
     ):
         self.data_dir = Path(data_dir)
-        self.tokenizer = tokenizer
-        self.tokenizer_2 = tokenizer_2
         self.resolution = resolution
         self.caption_ext = caption_ext
         self.use_bucketing = use_bucketing
@@ -131,28 +132,8 @@ class LoRADataset(Dataset):
         # Load caption
         caption = self._load_caption(image_path)
 
-        # Tokenize with CLIP tokenizer
-        tokenized_clip = self.tokenizer(
-            caption,
-            padding="max_length",
-            max_length=self.tokenizer.model_max_length,
-            truncation=True,
-            return_tensors="pt"
-        )
-
-        # Tokenize with T5 tokenizer (longer max length)
-        tokenized_t5 = self.tokenizer_2(
-            caption,
-            padding="max_length",
-            max_length=self.tokenizer_2.model_max_length,
-            truncation=True,
-            return_tensors="pt"
-        )
-
         return {
             "pixel_values": pixel_values,
-            "input_ids": tokenized_clip.input_ids.squeeze(0),  # CLIP tokens
-            "input_ids_2": tokenized_t5.input_ids.squeeze(0),  # T5 tokens
             "caption": caption
         }
 

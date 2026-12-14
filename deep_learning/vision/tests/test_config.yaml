@@ -1,0 +1,37 @@
+# Test Configuration for LoRA Training Pipeline
+project_name: "test-flux-lora"
+output_dir: "test_outputs"
+data_dir: "test_data"
+
+# Model - FLUX
+model_name: "black-forest-labs/FLUX.1-dev"
+
+# LoRA settings
+lora_rank: 16
+lora_alpha: 16.0
+lora_dropout: 0.1
+
+# Training
+learning_rate: 0.0001
+batch_size: 1
+num_epochs: 1  # Just 1 for testing
+gradient_accumulation_steps: 4
+mixed_precision: "bf16"
+
+# DeviantArt scraping (placeholder values)
+deviantart_url: "https://www.deviantart.com/testuser/favourites"
+deviant_client_id: "TEST_CLIENT_ID"
+deviant_client_secret: "TEST_CLIENT_SECRET"
+max_images: 10  # Small number for testing
+
+# Image processing
+resolution: 1024
+use_bucketing: true
+bucket_step: 64
+
+# Captioning strategy
+caption_mode: "trigger"  # Use trigger only for testing (no BLIP needed)
+
+# Monitoring
+use_wandb: false
+wandb_project: "test-flux-lora"

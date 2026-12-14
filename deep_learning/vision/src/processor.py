@@ -6,10 +6,18 @@ import os
 from pathlib import Path
 from PIL import Image
 import logging
-from transformers import BlipProcessor, BlipForConditionalGeneration
-import torch
 
 from src.config import Config
+
+# Optional imports for BLIP captioning (only needed if caption_mode='blip')
+try:
+    from transformers import BlipProcessor, BlipForConditionalGeneration
+    import torch
+    BLIP_AVAILABLE = True
+except ImportError:
+    BLIP_AVAILABLE = False
+    BlipProcessor = None
+    BlipForConditionalGeneration = None
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +37,13 @@ class DataProcessor:
 
     def __init__(self, config: Config):
         self.config = config
-        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+        # Only set device if torch is available
+        if BLIP_AVAILABLE:
+            import torch
+            self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        else:
+            self.device = None
 
         # Load BLIP for captioning
         self.blip_processor = None
@@ -38,8 +52,13 @@ class DataProcessor:
         
     def setup_captioning(self):
         """Setup BLIP for automatic captioning."""
+        if not BLIP_AVAILABLE:
+            logger.error("BLIP not available. Install transformers and torch to use BLIP captioning.")
+            raise ImportError("transformers and torch are required for BLIP captioning")
+
+        import torch
         logger.info("Loading BLIP for captioning...")
-        
+
         self.blip_processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
         self.blip_model = BlipForConditionalGeneration.from_pretrained(
             "Salesforce/blip-image-captioning-base",
@@ -94,15 +113,19 @@ class DataProcessor:
             
     def _generate_caption(self, image: Image.Image) -> str:
         """Generate caption using BLIP."""
+        if not BLIP_AVAILABLE:
+            return "an image"
+
         try:
+            import torch
             inputs = self.blip_processor(image, return_tensors="pt").to(self.device)
-            
+
             with torch.no_grad():
                 generated_ids = self.blip_model.generate(**inputs, max_length=50)
                 caption = self.blip_processor.decode(generated_ids[0], skip_special_tokens=True)
-                
+
             return caption
-            
+
         except Exception as e:
             logger.error(f"Caption generation failed: {e}")
             return "an image"

@@ -1,0 +1,91 @@
+# Credentials and secrets
+gcs-credentials.json
+*credentials*.json
+*.secret
+.env
+my_config.yaml
+
+# Configuration with real credentials (keep template)
+# config.yaml is template, my_config.yaml is for personal use
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Jupyter
+.ipynb_checkpoints/
+# Keep source notebook for reference
+# *.ipynb
+
+# Data and test outputs
+data/
+test_data/
+test_outputs/
+*.jpg
+*.png
+*.jpeg
+*.webp
+!docs/**/*.png  # Allow doc images
+
+# Model outputs
+outputs/
+test_outputs/
+checkpoints/
+*.safetensors
+*.bin
+*.ckpt
+
+# Logs
+*.log
+logs/
+wandb/
+.wandb/
+
+# Cache
+.cache/
+*.cache
+__pycache__/
+
+# MacOS
+.DS_Store
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary files
+*.tmp
+tmp/
+temp/

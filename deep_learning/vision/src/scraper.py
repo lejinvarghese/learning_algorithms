@@ -69,12 +69,12 @@ class DeviantArtScraper:
         
         while downloaded < self.config.max_images:
             # Get favorites batch
-            url = "https://www.deviantart.com/api/v1/oauth2/collections/faves"
+            url = "https://www.deviantart.com/api/v1/oauth2/collections/all"
             headers = {'Authorization': f'Bearer {self.access_token}'}
             params = {
                 'username': username,
                 'offset': offset,
-                'limit': min(50, self.config.max_images - downloaded)
+                'limit': min(24, self.config.max_images - downloaded)
             }
             
             async with self.session.get(url, headers=headers, params=params) as response:

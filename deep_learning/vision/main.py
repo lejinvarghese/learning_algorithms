@@ -6,7 +6,7 @@ Simple main entry point for LoRA training.
 import asyncio
 import argparse
 import logging
-import oswa
+import os
 
 from src.config import Config
 from src.trainer import LoRATrainer
