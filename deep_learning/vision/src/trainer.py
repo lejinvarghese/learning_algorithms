@@ -335,53 +335,53 @@ class LoRATrainer:
                 logger.warning("Failed to upload checkpoint to GCS")
 
     def generate_validation_images(self, prompts: list[str], save_dir: str):
-        """Generate validation images to check LoRA quality."""
+        """Generate validation images to check LoRA quality.
+
+        Uses merge_adapter()/unmerge_adapter() to fold the adapter into the base
+        weights in place for inference, then fold it back out. Unlike
+        merge_and_unload() + get_peft_model(), this never creates new adapter
+        parameters, so self.transformer and self.optimizer's parameter
+        references stay valid across validation calls - no extra model copy,
+        no disconnected optimizer state.
+        """
         logger.info("Generating validation images...")
 
         os.makedirs(save_dir, exist_ok=True)
 
-        unwrapped = self.accelerator.unwrap_model(self.transformer)
-        unwrapped.eval()
+        transformer = self.accelerator.unwrap_model(self.transformer)
+        was_training = transformer.training
+        merged = False
 
-        # Merge LoRA weights temporarily for inference
-        merged = unwrapped.merge_and_unload()
+        try:
+            transformer.eval()
+            transformer.merge_adapter()
+            merged = True
 
-        # Update pipeline with trained transformer
-        self.pipeline.transformer = merged
+            self.pipeline.transformer = transformer
 
-        with torch.no_grad():
-            for i, prompt in enumerate(prompts):
-                image = self.pipeline(
-                    prompt=prompt,
-                    num_inference_steps=28,
-                    height=self.config.resolution,
-                    width=self.config.resolution,
-                ).images[0]
+            with torch.no_grad():
+                for i, prompt in enumerate(prompts):
+                    image = self.pipeline(
+                        prompt=prompt,
+                        num_inference_steps=28,
+                        height=self.config.resolution,
+                        width=self.config.resolution,
+                    ).images[0]
 
-                image_path = os.path.join(save_dir, f"val_epoch{self.epoch}_img{i}.png")
-                image.save(image_path)
+                    image_path = os.path.join(save_dir, f"val_epoch{self.epoch}_img{i}.png")
+                    image.save(image_path)
 
-                if self.config.use_wandb:
-                    import wandb
-                    wandb.log({f"validation/image_{i}": wandb.Image(image, caption=prompt)})
+                    if self.config.use_wandb:
+                        import wandb
+                        wandb.log({f"validation/image_{i}": wandb.Image(image, caption=prompt)})
+        finally:
+            if merged:
+                transformer.unmerge_adapter()
 
-        # Re-apply LoRA for continued training
-        logger.info("Re-applying LoRA for continued training...")
-        lora_config = LoraConfig(
-            r=self.config.lora_rank,
-            lora_alpha=self.config.lora_alpha,
-            target_modules=[
-                "to_q", "to_k", "to_v", "to_out.0",
-                "ff.net.0.proj", "ff.net.2"
-            ],
-            lora_dropout=self.config.lora_dropout,
-            bias="none",
-            use_rslora=True
-        )
-        rewrapped = get_peft_model(merged, lora_config)
-        rewrapped.to(self.device)
-        rewrapped.train()
-        self.transformer = self.accelerator.prepare(rewrapped)
+            self.pipeline.transformer = transformer
+
+            if was_training:
+                transformer.train()
 
     def train(self):
         """Main training loop."""
@@ -423,18 +423,19 @@ class LoRATrainer:
 
             logger.info(f"Epoch {epoch + 1} completed. Average loss: {avg_loss:.4f}")
 
-            # Generate validation images
-            if (epoch + 1) % 1 == 0:  # Every epoch
-                val_dir = os.path.join(self.config.output_dir, "validation", f"epoch_{epoch + 1}")
-                self.generate_validation_images(validation_prompts, val_dir)
-
-            # Save checkpoint
+            # Save checkpoint before validation, so a validation-time crash/OOM
+            # never costs an already-completed epoch's checkpoint.
             checkpoint_path = os.path.join(
                 self.config.output_dir,
                 "checkpoints",
                 f"epoch_{epoch + 1}"
             )
             self.save_checkpoint(checkpoint_path)
+
+            # Generate validation images
+            if (epoch + 1) % 1 == 0:  # Every epoch
+                val_dir = os.path.join(self.config.output_dir, "validation", f"epoch_{epoch + 1}")
+                self.generate_validation_images(validation_prompts, val_dir)
 
         # Save final checkpoint
         final_path = os.path.join(self.config.output_dir, "checkpoints", "final")
