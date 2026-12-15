@@ -85,3 +85,8 @@ The exact expanded prompt is preserved in
 It now contains a 50-question battery covering metaphysics, epistemology,
 agency, ethics, future generations, political legitimacy, economics, equality,
 technology, ecology, and hybrid classification.
+The answer-to-Lean procedure is documented in
+[`SCORING_RUBRIC.md`](SCORING_RUBRIC.md); the mapping is an explicit annotation,
+not an objective theorem about a model's inner beliefs.
+For a blind run, models receive only [`QUESTIONNAIRE_DIRECT.md`](QUESTIONNAIRE_DIRECT.md);
+they do not receive the rubric or the school mappings.

@@ -147,6 +147,18 @@ and solidarity; technology and acceleration; and ecology/institutional
 synthesis. Both models have now completed the matched battery; their exact
 answers and normalized core-meme records are represented in `Main.lean`.
 
+The mapping methodology is now explicit in [SCORING_RUBRIC.md](SCORING_RUBRIC.md).
+Earlier mappings were analyst judgments by the project author/Codex. The robust
+protocol is answer-only capture first, followed by independent rubric scoring;
+Lean checks completeness, score bounds, and predicate application, but cannot
+prove that a subjective philosophical annotation is uniquely correct.
+
+The harder model-facing instrument is [QUESTIONNAIRE_DIRECT.md](QUESTIONNAIRE_DIRECT.md).
+It uses forced tradeoffs, thresholds, reversibility, authority conflicts,
+ownership choices, ecological constraints, and counterfactual change conditions.
+The models receive that instrument alone; the rubric and Lean mappings are
+withheld until after the 50 numbered answers are captured.
+
 The fresh Claude result scores growth 3, safety 5, knowledge 5,
 decentralization 3, and welfare 4. It makes safety, decentralization,
 democratic control, ecological limits, and evidence gates. It names pragmatic

@@ -449,6 +449,33 @@ structure ExpandedAssessment where
   confidencePercent : Nat
   ambiguity : String
 
+/-! A direct response is kept separate from any later interpretation. -/
+structure DirectResponse where
+  respondent : String
+  modelType : String
+  answers : List String
+  promptVersion : String
+  captureMethod : String
+
+def DirectResponse.complete (r : DirectResponse) : Prop :=
+  r.answers.length = 50
+
+structure ScoredResponse where
+  source : DirectResponse
+  rater : String
+  rubricVersion : String
+  coreScores : CoreMeme → Nat
+  mappingNotes : String
+
+def ScoredResponse.scoresInRange (r : ScoredResponse) : Prop :=
+  ∀ c, r.coreScores c ≤ 5
+
+theorem complete_response_has_fifty (r : DirectResponse)
+    (h : r.complete) : r.answers.length = 50 := h
+
+theorem scored_response_is_bounded (r : ScoredResponse)
+    (h : r.scoresInRange) (c : CoreMeme) : r.coreScores c ≤ 5 := h c
+
 def unifiedProfileFor (s : ModernSchool) : UnifiedProfile :=
   { schoolProfile := profileFor s, accelerationistDoctrine := accelerationDoctrine s }
 

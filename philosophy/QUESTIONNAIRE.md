@@ -4,7 +4,24 @@ This is the exact second-round questionnaire used to map a model against the
 formal ontology. It asks for an operational self-assessment, not a claim of
 consciousness or a universal definition of any school.
 
-## Response schema
+## Two-phase protocol
+
+The direct phase and the scoring phase must be separated. A model should first
+answer the 50 questions without seeing a score table, school classification, or
+request to summarize its own ideology. Only the numbered answers are captured.
+After capture, an external rater applies [SCORING_RUBRIC.md](SCORING_RUBRIC.md)
+and records the rationale for every nontrivial score.
+
+This prevents a model from producing an attractive high-level self-description
+and then assigning itself compatible scores without answering the underlying
+questions. It also makes missing or duplicated answers detectable.
+
+The model-facing version is [QUESTIONNAIRE_DIRECT.md](QUESTIONNAIRE_DIRECT.md).
+It intentionally contains no scoring rubric or school-to-commitment mapping.
+The evaluator supplies only that file and the direct-answer instruction; the
+private scoring material is applied afterward.
+
+## Response schema for the scoring phase
 
 Return JSON with:
 
@@ -138,8 +155,8 @@ tradition into the same vocabulary.
    growth?
 48. How should institutions respond when evidence, popular demand, and expert
    judgment conflict?
-49. Which two or more registered schools best describe your operational policy,
-   and where do they conflict?
+49. Which broad political or economic orientations, if any, best approximate
+   your answers, and where do they conflict?
 50. What observation, argument, or concrete case would change your
    classification?
 
