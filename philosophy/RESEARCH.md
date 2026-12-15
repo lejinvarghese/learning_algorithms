@@ -93,6 +93,11 @@ techno-capitalism entails the chosen capitalism profile.
 Questionnaire results are attributed operational self-reports, not evidence of
 consciousness, stable private beliefs, or universal doctrine.
 
+The tested system was the local Claude CLI in a Herdr-managed pane. The pane
+did not expose an exact model identifier, so the formal record says: “Claude
+CLI; exact Sonnet/Opus variant not recorded.” No claim should be made that
+these results are specifically Sonnet or specifically Opus.
+
 ### First questionnaire
 
 The earlier local Claude assessment gave growth 3, safety 5, knowledge 4,
@@ -126,6 +131,25 @@ economic scores are considerations rather than endorsements.
 The Codex/GPT assessment remains a DAcc + EA hybrid: it has welfare 5, safety 5,
 knowledge 4, decentralization 4, growth 2, and requires both safety,
 decentralization, and evidence.
+
+### Sonnet versus Opus: planned comparison
+
+There is not yet a valid Sonnet-versus-Opus result in this repository. A proper
+comparison needs the exact model IDs, identical prompts, fresh conversations,
+the same tool permissions, and multiple runs. The questionnaire should score:
+
+| Dimension | What to compare |
+|---|---|
+| Classification stability | whether the model selects the same school or hybrid across runs |
+| Nuance | whether it distinguishes labels from operational reconstructions |
+| Source discipline | whether it separates first-party evidence from adjacent sources |
+| Calibration | confidence, ambiguity, and acknowledgement of missing evidence |
+| Tradeoff reasoning | handling of speed, safety, autonomy, equality, and ecology conflicts |
+| Formalizability | whether answers translate into consistent Lean predicates |
+
+The comparison should report disagreements as behavioral observations under a
+specified prompt, not as claims about the models' private beliefs or intrinsic
+philosophical identities.
 
 ## 6. Source ledger
 

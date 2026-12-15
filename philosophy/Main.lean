@@ -45,7 +45,7 @@ def eaExample : Doctrine :=
                    source := "https://www.effectivealtruism.org/articles/introduction-to-effective-altruism" }] }
 
 def claudeAssessment : Assessment :=
-  { respondent := "local Claude model; questionnaire run 2026-12-14"
+  { respondent := "local Claude CLI; questionnaire run 2026-12-14"
     doctrine :=
       { priority := fun x => match x with
           | .growth => 3 | .safety => 5 | .knowledge => 4
@@ -123,7 +123,8 @@ example : HasKAccDoctrine (unifiedProfileFor .kacc) := unified_kacc
 example : HasEADoctrine (unifiedProfileFor .effectiveAltruism) := unified_ea
 
 def claudeExpandedAssessment : ExpandedAssessment :=
-  { respondent := "local Claude model; expanded questionnaire, 2026-12-14"
+  { respondent := "local Claude CLI; expanded questionnaire, 2026-12-14"
+    modelType := "Claude CLI; exact Sonnet/Opus variant not recorded"
     doctrine :=
       { priority := fun x => match x with
           | .growth => 2 | .safety => 5 | .knowledge => 5

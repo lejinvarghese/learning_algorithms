@@ -33,6 +33,25 @@ claims, scholarly overviews, adjacent influences, and this project's own
 operational reconstruction. Model questionnaire results are attributed
 self-reports, not claims about private consciousness or universal doctrine.
 
+## Model questionnaire summary
+
+The local Claude CLI was tested twice with structured questionnaires. The
+exact Claude variant was not exposed by the local pane, so these results are
+recorded as “Claude CLI; exact Sonnet/Opus variant not recorded.”
+
+- First pass: closest to EA; welfare 5, safety 5, knowledge 4, growth 3;
+  confidence 70%.
+- Expanded pass: “other,” with partial DAcc resemblance; safety 5, knowledge 5,
+  welfare 4, growth 2; safety and evidence were hard gates; confidence 55%.
+- The expanded response showed strong defensive-technology, open-knowledge,
+  and knowledge-acceleration commitments, but no preferred capitalist or
+  socialist economic system.
+
+Sonnet-versus-Opus comparison is not yet an empirical result. A matched future
+test should identify the exact model versions and compare consistency, nuance,
+source discipline, uncertainty calibration, tradeoff handling, and stability
+of school classification.
+
 ## Run
 
 With Lean 4 and Lake installed:
