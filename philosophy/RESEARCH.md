@@ -132,6 +132,7 @@ economic scores are considerations rather than endorsements.
 
 The polished figure is [generated with Seaborn](analysis/plot_profiles.py) and
 stored at [figures/model_profile_comparison.png](figures/model_profile_comparison.png).
+The dedicated sorted difference view is [figures/model_profile_difference.png](figures/model_profile_difference.png).
 The exact prompt and response schema are preserved in
 [QUESTIONNAIRE.md](QUESTIONNAIRE.md). The current chart uses fresh direct
 captures from Claude `--model opus` and Codex `--model

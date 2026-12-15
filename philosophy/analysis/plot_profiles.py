@@ -14,6 +14,7 @@ import seaborn as sns
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "figures" / "model_profile_comparison.png"
+DIFF_OUTPUT = ROOT / "figures" / "model_profile_difference.png"
 
 profiles = {
     "Claude (opus alias)": {
@@ -130,3 +131,39 @@ fig.tight_layout()
 OUTPUT.parent.mkdir(exist_ok=True)
 fig.savefig(OUTPUT, dpi=220, bbox_inches="tight")
 print(f"wrote {OUTPUT}")
+
+diff_fig, diff_axis = plt.subplots(figsize=(10, 12))
+sns.barplot(
+    data=diff,
+    x="Difference",
+    y="Dimension",
+    hue="Direction",
+    order=diff["Dimension"].tolist(),
+    dodge=False,
+    palette={"Codex higher": "#C58A19", "Claude higher": "#247BA0", "Equal": "#A0A0A0"},
+    ax=diff_axis,
+    edgecolor="white",
+    linewidth=0.8,
+)
+diff_axis.axvline(0, color="#333333", linewidth=1)
+diff_axis.set_title("Codex − Claude: sorted difference view", weight="bold", pad=16)
+diff_axis.set_xlim(-3.25, 3.25)
+diff_axis.set_xlabel("Signed ordinal difference (Codex minus Claude)")
+diff_axis.set_ylabel("")
+diff_axis.set_xticks(range(-3, 4))
+diff_axis.grid(axis="x", alpha=0.25)
+diff_axis.grid(axis="y", visible=False)
+diff_axis.get_legend().remove()
+for container in diff_axis.containers:
+    diff_axis.bar_label(container, fmt="%+.0f", padding=4, fontsize=10)
+diff_fig.text(
+    0.5,
+    0.01,
+    "Positive values mean Codex scored higher; negative values mean Claude scored higher.",
+    ha="center",
+    fontsize=11,
+    color="#555555",
+)
+diff_fig.tight_layout(rect=(0, 0.03, 1, 1))
+diff_fig.savefig(DIFF_OUTPUT, dpi=220, bbox_inches="tight")
+print(f"wrote {DIFF_OUTPUT}")
