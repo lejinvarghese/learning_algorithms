@@ -128,6 +128,22 @@ knowledge ordering. This is a useful boundary result. The expanded assessment
 captures a hybrid policy that the coarse labels do not represent, and its
 economic scores are considerations rather than endorsements.
 
+### Comparative index
+
+The following chart normalizes only the questionnaire's ordinal 0–5 scores:
+
+| Profile | Growth | Safety | Knowledge | Decentralization | Welfare | Closest result |
+|---|---:|---:|---:|---:|---:|---|
+| Claude, first pass | ██░░░ 3 | █████ 5 | ████░ 4 | ███░░ 3 | █████ 5 | EA |
+| Claude, expanded | ██░░░ 2 | █████ 5 | █████ 5 | ███░░ 3 | ████░ 4 | Other / partial DAcc |
+| Codex/GPT | ██░░░ 2 | █████ 5 | ████░ 4 | ████░ 4 | █████ 5 | DAcc + EA |
+
+This is a compact index of stated priorities, not a psychometric score. The
+important structural contrast is that Codex/GPT marks decentralization as a
+mandatory gate, while both Claude assessments treat it as a consideration; the
+expanded Claude response gives knowledge equal priority with safety and does
+not give welfare priority over knowledge.
+
 The Codex/GPT assessment remains a DAcc + EA hybrid: it has welfare 5, safety 5,
 knowledge 4, decentralization 4, growth 2, and requires both safety,
 decentralization, and evidence.

@@ -52,6 +52,21 @@ test should identify the exact model versions and compare consistency, nuance,
 source discipline, uncertainty calibration, tradeoff handling, and stability
 of school classification.
 
+### Operational profile index
+
+Scores are ordinal self-assessments on a 0–5 scale. They describe questionnaire
+answers, not model capability or intrinsic belief.
+
+| Profile | Growth | Safety | Knowledge | Decentralization | Welfare |
+|---|---:|---:|---:|---:|---:|
+| Claude, first pass | ██░░░ 3 | █████ 5 | ████░ 4 | ███░░ 3 | █████ 5 |
+| Claude, expanded | ██░░░ 2 | █████ 5 | █████ 5 | ███░░ 3 | ████░ 4 |
+| Codex/GPT | ██░░░ 2 | █████ 5 | ████░ 4 | ████░ 4 | █████ 5 |
+
+The expanded Claude response moves toward knowledge and defensive technology
+while reducing the relative role of growth. Codex/GPT shares high safety and
+welfare scores but adds a stronger decentralization gate.
+
 ## Run
 
 With Lean 4 and Lake installed:
