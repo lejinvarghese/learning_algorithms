@@ -144,6 +144,14 @@ mandatory gate, while both Claude assessments treat it as a consideration; the
 expanded Claude response gives knowledge equal priority with safety and does
 not give welfare priority over knowledge.
 
+The polished figure is [generated with Seaborn](analysis/plot_profiles.py) and
+stored at [figures/model_profile_comparison.png](figures/model_profile_comparison.png).
+The exact prompt and response schema are preserved in
+[QUESTIONNAIRE.md](QUESTIONNAIRE.md). Claude's deeper core-meme scores come
+directly from the expanded response. Codex/GPT's are explicitly marked as a
+mapping from its earlier operational response, not presented as a matched
+questionnaire result.
+
 The Codex/GPT assessment remains a DAcc + EA hybrid: it has welfare 5, safety 5,
 knowledge 4, decentralization 4, growth 2, and requires both safety,
 decentralization, and evidence.

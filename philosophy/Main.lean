@@ -125,6 +125,7 @@ example : HasEADoctrine (unifiedProfileFor .effectiveAltruism) := unified_ea
 def claudeExpandedAssessment : ExpandedAssessment :=
   { respondent := "local Claude CLI; expanded questionnaire, 2026-12-14"
     modelType := "Claude CLI; exact Sonnet/Opus variant not recorded"
+    basis := "direct expanded questionnaire response"
     doctrine :=
       { priority := fun x => match x with
           | .growth => 2 | .safety => 5 | .knowledge => 5
@@ -158,5 +159,38 @@ example : ¬ KAcc claudeExpandedAssessment.doctrine := by
   simp [KAcc, claudeExpandedAssessment]
 example : ¬ EffectiveAltruism claudeExpandedAssessment.doctrine := by
   simp [EffectiveAltruism, claudeExpandedAssessment]
+
+def codexExpandedAssessment : ExpandedAssessment :=
+  { respondent := "Codex/GPT; operational profile, 2026-12-14"
+    modelType := "Codex/GPT; exact deployed model variant not recorded"
+    basis := "mapped from the committed Codex operational questionnaire; not a matched rerun of the expanded Claude questionnaire"
+    doctrine := codexAssessment.doctrine
+    corePriority := fun c => match c with
+      | .humanFlourishing => 5 | .universalConcern => 4 | .autonomy => 5
+      | .equality => 3 | .solidarity => 3 | .antiDomination => 5
+      | .classAnalysis => 2 | .collectiveOwnership => 2
+      | .democraticControl => 5 | .provisionByNeed => 3
+      | .humanEnhancement => 2 | .posthumanPluralism => 2
+      | .critiqueGrandNarratives => 2 | .discourseAndPower => 3
+      | .situatedKnowledge => 3 | .ecologicalLimits => 3 | .sufficiency => 2
+      | .experimentalInquiry => 5 | .evidenceAndReason => 5
+      | .socialTransformation => 3 | .longtermFuture => 4
+      | .technologicalProgress => 3 | .openKnowledge => 4
+      | .privateOwnership => 2 | .marketCoordination => 2
+      | .capitalAccumulation => 1 | .propertyRights => 2
+      | .competitionAndIncentives => 2 | .welfareProvision => 4
+      | .acceleration => 2 | .defensiveSafety => 5
+      | .knowledgeAcceleration => 4 | .welfarePriority => 5
+      | .empiricalEvidence => 5 | .decentralization => 4
+    mandatoryCore := fun c => match c with
+      | .defensiveSafety | .decentralization | .democraticControl
+      | .empiricalEvidence => true
+      | _ => false
+    closestProfiles := ["DAcc", "EA", "hybrid"]
+    confidencePercent := 85
+    ambiguity := "Core-meme scores are an operational mapping, not answers from a matched second questionnaire." }
+
+example : codexExpandedAssessment.corePriority .democraticControl = 5 := by rfl
+example : codexExpandedAssessment.mandatoryCore .decentralization = true := by rfl
 
 def main : IO Unit := IO.println "Modern philosophy ontology loaded."

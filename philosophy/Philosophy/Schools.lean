@@ -441,6 +441,7 @@ structure UnifiedProfile where
 structure ExpandedAssessment where
   respondent : String
   modelType : String
+  basis : String
   doctrine : Doctrine
   corePriority : CoreMeme → Nat
   mandatoryCore : CoreMeme → Bool
