@@ -90,3 +90,5 @@ The answer-to-Lean procedure is documented in
 not an objective theorem about a model's inner beliefs.
 For a blind run, models receive only [`QUESTIONNAIRE_DIRECT.md`](QUESTIONNAIRE_DIRECT.md);
 they do not receive the rubric or the school mappings.
+The first verified raw captures are documented in
+[`captures/MANIFEST.md`](captures/MANIFEST.md).

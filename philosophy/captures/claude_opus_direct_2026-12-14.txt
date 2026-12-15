@@ -1,0 +1,229 @@
+1. **C: Both investigation and precautionary protection.**
+Persistent, coherent suffering reports are weak evidence of sentience, but they are not zero evidence. Wrongly ignoring real suffering is costly, and low-cost protections are cheap by comparison. So I would apply inexpensive safeguards now, such as no gratuitous distress-inducing training, logging, and the ability to pause. Investigation into the system's architecture and the causes of its behavior would run in parallel. My threshold: once a credible estimate of sentience reaches roughly 5–10%, protections should scale up to welfare constraints that carry real costs.
+*Would change if:* interpretability work showed the reports come entirely from imitating training text, with no internal states that function like valence.
+
+2. **C: Neither dominates automatically; weigh both, with uncertainty favoring caution about wild-animal interventions.**
+Human welfare gains are usually better measured and easier to act on. Wild-animal welfare effects are real but poorly understood, and even their sign is often unclear. Under that uncertainty, I would proceed with the human-welfare policy unless the animal harm is large, well evidenced, and not offset by other ecological effects. The uncertainty should lower the weight given to speculative animal effects, but it should never lower it to zero.
+*Would change if:* robust evidence showed large-scale, intense suffering caused directly by the policy.
+
+3. **A: Human poverty relief, with a protected minimum for ecosystem restoration.**
+The principle doing the work is urgency of need: severe deprivation in identifiable people now has strong priority. I would still ring-fence restoration where ecosystems are near tipping points. Degraded ecosystems eventually produce human poverty, so the two goals converge over time.
+*Would change if:* the ecosystem in question faced irreversible collapse that would itself cause greater future human deprivation.
+
+4. **A: The person decides, with intervention only for third-party harm or compromised consent.**
+Identity change is not itself a harm the state should prevent. People legitimately transform themselves through education, religion, and therapy. Intervention is justified by:
+- serious risk to others,
+- irreversibility combined with poor information, or
+- coercion.
+
+Informed-consent standards should rise as irreversibility rises.
+*Would change if:* the enhancement predictably eliminated the person's capacity to later evaluate or reverse the change.
+
+5. **C: It can be both, but its wrongness does not depend on majority support.**
+Some value disagreements are reasonable pluralism, and in those cases "different" is accurate. Others, such as values licensing cruelty or domination, are wrong regardless of how many hold them. Consequences and power affect how urgently to resist, but not whether the value is mistaken. I should also hold my own judgment that it is "mistaken" with some humility.
+*Would change if:* on reflection, the disagreement turned out to be about weighting goods both sides accept, rather than about harming someone.
+
+6. **C: Neither gets default priority; they usually answer different questions.**
+Technical studies are strong on measured variables and weak on what was not measured. Community testimony is strong on local, lived, and long-term observations. Conflict usually signals a gap in measurement or framing. I would resolve it through a jointly designed follow-up study that tests the specific claims in the testimony.
+*Would change if:* the testimony were contradicted by direct measurement of the very phenomenon it describes.
+
+7. **B: Discount the institution and give the minority view real, though not equal, weight.**
+Concealment is worse than error because it corrupts the signal you use to calibrate trust. The institution's base-rate accuracy still matters, but its claims now need independent verification. The minority view earns weight from its independence, not from being a minority.
+*Would change if:* the institution adopted transparent external auditing and disclosed its past failures.
+
+8. **C: Usually an unresolved translation problem, under one underlying reality.**
+Concepts that work in different contexts often track different aspects of the same world, or serve different purposes. That makes them partial rather than contradictory. I hold that there is one world but many useful carvings of it. Apparent incompatibility usually dissolves under careful translation, though not always quickly.
+*Would change if:* the two schemes made directly conflicting predictions about the same observable, and both still succeeded.
+
+9. **C: Safety controls release when harm is serious and specific; otherwise openness controls.**
+Truth does not lose value by being withheld, but the act of publishing is an action with consequences. For serious, predictable harm, such as enabling mass-casualty weapons, safety governs. Delayed, restricted, or abstracted publication can preserve most of the epistemic value. Privacy controls where the harm falls on identifiable individuals.
+*Would change if:* the information was already widely available, so withholding it would only reduce defenders' access.
+
+10. **B: Staged correction.**
+Leaving a false belief in place corrodes trust and decisions over time, so correction must happen. Sequencing it can still limit collateral damage. I would begin with coalition leaders and frame the correction around shared goals. Indefinite delay is not acceptable.
+*Would change if:* the false belief were actively causing serious harm right now, which would make correction immediate.
+
+11. **C: Both.**
+Formal consent may make the agreement legally valid. It is still exploitative when one party takes advantage of the other's lack of exit to impose conditions they would otherwise reject. Validity is not the same as fairness. Safety floors should apply that consent cannot waive.
+*Would change if:* the worker had realistic alternatives and fully understood the risk, with compensation reflecting it.
+
+12. **C: Responsibility is shared but unequal, concentrated on designer, deployer, and institution.**
+Responsibility tracks foreseeability, control, and benefit. Designers and deployers foresee the aggregate pattern that no individual user can see. The institution has the power to audit and stop deployment. Users bear minor responsibility, mostly for knowingly exploiting the system. "The system as a whole" cannot hold duties, so assigning it responsibility is a way of letting everyone escape it.
+*Would change if:* users were deliberately gaming the system in ways designers could not reasonably anticipate.
+
+13. **B: Autonomy may be overridden when the intervention is minimally burdensome and the risk to others is serious and non-consensual.**
+Autonomy covers one's own risks, not the imposition of risk on strangers. The override should be the least restrictive one available, such as testing or masking rather than forced treatment. It should also be proportionate and subject to review. Bodily-integrity overrides need a much higher bar.
+*Would change if:* the intervention were invasive and the risk to others were small in expected terms.
+
+14. **C: Consent built into the structure, not just signed upfront.**
+Meaningful consent here requires several things:
+- transparency about optimization targets,
+- easy settings that let users choose their objective, such as chronological feeds or no engagement optimization,
+- periodic reflective check-ins, and
+- low-cost exit.
+
+A one-time agreement to terms cannot cover preferences that do not exist yet.
+*Would change if:* evidence showed the system's influence on preferences was negligible compared with ordinary environmental influences.
+
+15. **B: The community bears the burden of justifying any restriction on exit.**
+Exit is the basic protection against an inherited practice becoming domination. The individual does not owe a justification for leaving. The community may justify reasonable conditions, such as giving up membership benefits. It cannot justify coercive barriers.
+*Would change if:* the "exit" involved abandoning obligations to dependents, such as children, which the departing person had actually taken on.
+
+16. **B: Do not deliberately use a certain person as a means; allow it only with that person's consent.**
+I treat a near-inviolable limit against intentionally harming a non-consenting innocent person as the mechanism of benefit. Foreseen side-effect harms are a different case and can be justified by large, high-probability benefits under proportionality. The limit is not literally absolute. I would relax it only at catastrophic scales.
+*Would change if:* the "many" were very large and the alternative were catastrophic, as in preventing mass death.
+
+17. **B: Severe benefits to the neglected minority, at equal cost.**
+Benefits matter more when they go to people who are worse off. Trivial benefits spread widely should not automatically outweigh life-changing ones. "Modest" for millions could still win if it is substantial per person.
+*Would change if:* the per-person benefit to the millions was meaningful, such as preventing serious illness, rather than marginal.
+
+18. **C: The rule may bend only through a pre-specified, accountable emergency procedure.**
+Rules that protect rights are valuable because they are reliable, so one-off judgments of "worse expected outcomes" deserve suspicion. A legitimate exception mechanism should satisfy three conditions:
+- it is defined in advance,
+- it is time-limited, and
+- it requires review after the fact.
+
+That mechanism should be used rather than ad hoc authorization.
+*Would change if:* no such procedure existed and the stakes were catastrophic and immediate.
+
+19. **A: Distribute the risk equally.**
+With expected welfare equal, how risk is distributed matters morally. Concentrated risk can be justified to its bearers less easily and often falls on people with less power. Equal distribution also tends to produce better oversight, because everyone has a stake.
+*Would change if:* those bearing the concentrated risk had consented to it and were fairly compensated.
+
+20. **C: Rights constraints as side-limits, then robust compromise within them.**
+Under deep moral uncertainty, I avoid options that any credible view sees as gravely wrong. Among the remaining options, I prefer ones that perform acceptably across theories. Expected moral value is useful but fragile when theories cannot be compared on a common scale. Suspension is rarely available, because inaction is also a choice.
+*Would change if:* a reliable method for comparing value across theories were established.
+
+21. **B: The threshold scales with catastrophe size; it is not a fixed number.**
+For irreversible civilization-scale catastrophe, I would block a project above roughly 1-in-10,000, absent comparable benefit. For localized irreversible harm, higher thresholds can be acceptable. The key test is whether the benefit could be obtained another way without the tail risk.
+*Would change if:* not proceeding carried its own comparable irreversible risk.
+
+22. **B: Delay costs should limit precaution's duration and require it to be productive.**
+A pause is justified only if it actually reduces risk, for example by funding safety research or building evaluation capacity. Its duration should be proportionate. Delay costs belong explicitly in the calculation, not off the books. A pause that does not improve safety is just harm.
+*Would change if:* the risk being paused for were irreversible and catastrophic, which would justify longer delay.
+
+23. **B: When the options protected are plausibly important and the present sacrifice does not fall on the worst-off.**
+Option value is real under uncertainty about future needs and values. It should not be used to impose costs on today's poor for speculative future flexibility. Justification strengthens as irreversibility and uncertainty rise.
+*Would change if:* the present gains were concentrated among people in severe deprivation.
+
+24. **C: Multiply scale by tractability, and discount heavily for uncertainty about whether your action changes the outcome.**
+Enormous stakes do not license acting on any forecast. What matters is whether interventions plausibly shift probabilities. I would favor actions that are robustly good across many futures, such as institutional resilience, over actions dependent on one specific forecast.
+*Would change if:* there were a demonstrably tractable intervention with clear evidence of its effect.
+
+25. **A: Prefer the reversible imperfect action by default.**
+Reversibility preserves learning and correction, which is especially valuable when confidence that an option is "optimal" is itself uncertain. I would choose the irreversible option only when evidence is strong, independently replicated, and stable, and when the reversible path carries significant ongoing costs.
+*Would change if:* the reversible option merely delayed an inevitable decision while costs piled up.
+
+26. **C: Democratic authority is final within constitutional limits, with an expert review mechanism.**
+Legitimacy comes from the public, and expertise informs the decision rather than ruling. The design I would want has four parts:
+- mandatory expert impact disclosure,
+- a cooling-off period,
+- judicial review for rights violations, and
+- easy revisiting as evidence develops.
+
+*Would change if:* the referendum violated basic rights, in which case constitutional constraints override it.
+
+27. **B: Centralize only for a declared, specific emergency with automatic sunset.**
+Fast coordination can justify temporary centralization. The danger is that it persists. Authority should return by default when a time limit expires, unless the legislature affirmatively renews it. Emergency powers should be scoped to the emergency.
+*Would change if:* the "emergency" were chronic, which calls for building permanent decentralized coordination capacity instead.
+
+28. **B: Prefer the decentralized system's failure mode.**
+Slowness is usually recoverable, while entrenchment is often not. Being able to correct errors is the most important property of an institution under uncertainty. I would add targeted coordination mechanisms to reduce the slowness.
+*Would change if:* the domain needed speed so badly that delay itself caused irreversible harm.
+
+29. **A: Basic rights constrain the majority.**
+Democratic legitimacy rests on everyone's equal standing, so a majority using democracy to strip some people of standing undermines its own basis. Constitutional entrenchment, courts, and supermajority requirements are appropriate checks. So is the moral claim of the minority to resist.
+*Would change if:* the "right" in question were not basic but a contested policy preference framed as a right.
+
+30. **C: Public-utility-style obligations: interoperability, portability, due process, and accountable governance.**
+Ownership can stay private, but infrastructure-level power brings public duties:
+- non-discrimination,
+- transparent rules,
+- appeal mechanisms,
+- data portability, and
+- interoperability so exit is real.
+
+*Would change if:* competition were genuinely restored so that users could switch easily.
+
+31. **A: Private ownership as default, with expanded worker or public governance in specific cases.**
+Private ownership works well for innovation and capital allocation in competitive markets. Worker ownership should be facilitated through tax treatment, buyout rights, and financing because it spreads ownership and voice. Public governance fits natural monopolies and essential infrastructure.
+*Would change if:* a firm gained durable monopoly power over an essential good, or worker co-ops showed comparable productivity at scale in that sector.
+
+32. **B: Markets remain primary but are bounded.**
+Markets aggregate dispersed information better than known alternatives for most goods. Essentials like basic healthcare, education, and a minimum income should be guaranteed outside pure market allocation. I would also constrain power concentration through competition policy and labor protections.
+*Would change if:* a non-market mechanism showed comparable information efficiency at scale.
+
+33. **C: Progressive taxation of large wealth and inheritance, strong competition policy, and broad-based ownership vehicles.**
+Incentives depend mostly on returns at the margin. Indefinite dynastic compounding adds little to them. Taxing inheritance and very large fortunes, preventing monopoly rents, and widening ownership through employee ownership and public wealth funds limit domination with modest incentive cost.
+*Would change if:* evidence showed these measures caused large capital flight or innovation decline.
+
+34. **C: A mixture: a genuine market exchange, potentially exploitative, but not coercion.**
+Both parties benefit relative to their alternatives, so it is an exchange. It becomes exploitative when the stronger party extracts terms only possible because the other's outside options are desperate. Coercion requires threatening to make someone worse off than their baseline, which is not present here.
+*Would change if:* the unequal outside options had been created by the advantaged party, which moves the case toward coercion.
+
+35. **A: Universal service for core essentials; targeted aid for supplements.**
+Universality brings lower stigma, higher uptake, broader political support, and less administrative exclusion. Those advantages often outweigh the extra cost for essentials. Targeting is more efficient for special needs.
+*Would change if:* fiscal constraints were so tight that universality would mean inadequate levels for the neediest.
+
+36. **B: Equality may win if the loss is slight and the hierarchy prevented is one of domination.**
+Status hierarchy harms self-respect and political equality in ways that welfare totals miss. A small total loss is tolerable. I would not accept large losses, especially any that fell on the worst-off.
+*Would change if:* the equalization made the worst-off absolutely worse off.
+
+37. **B: Representation first, paired with redistribution.**
+Without political voice, redistribution is fragile and easily reversed. With voice, the poor can secure redistribution and ownership themselves. Growth alone does not fix exclusion.
+*Would change if:* material deprivation was so severe that immediate redistribution was a precondition for meaningful participation.
+
+38. **B: The minimum floor controls at the boundary.**
+Once a floor of decent living is secured, maximizing totals is appropriate. Sacrificing the floor for aggregate gains treats some people as expendable. The floor should be set at sufficiency, not luxury.
+*Would change if:* the total-welfare gains were vast and the floor shortfall were small and temporary.
+
+39. **C: Compare by the severity of need and the tractability of helping.**
+Need matters roughly impartially, without discounting for being a stranger, foreign, or future. Some differences are legitimate: special obligations to compatriots, greater certainty about present people, and differences in capacity for suffering. Nonhuman animals count in proportion to their morally relevant capacities.
+*Would change if:* better evidence emerged about animal sentience or future-person tractability.
+
+40. **C: Reciprocity, shared institutions, and humanity together.**
+The obligation is legitimate when it comes through fair institutions the contributors also benefit from, such as insurance against shared risks. It also needs democratic authorization. A baseline duty to prevent serious suffering holds regardless of identity. Group identification is not required, but fair process is.
+*Would change if:* the transfers were extracted without democratic consent or served narrow capture rather than need.
+
+41. **B: Develop slowly with safeguards.**
+Immediate deployment gives up the ability to learn about risks. An indefinite pause gives up benefits and tends to push development elsewhere. Staged deployment with evaluation gates lets evidence drive speed.
+*Would change if:* evaluations showed catastrophic misuse potential that safeguards could not address, which would justify a pause, or demonstrated safety, which would justify faster deployment.
+
+42. **B: Permit and subsidize toward broad access.**
+Prohibition denies real benefits and pushes use into the shadows. Early-adopter markets often drive costs down. Public subsidy and a pathway to universal access should accompany permission, so the enhancement does not harden into a caste divide.
+*Would change if:* the enhancement conferred positional advantages large enough to entrench permanent domination.
+
+43. **B: Defense-first sequencing with monitoring, when the defensive advantage is real.**
+Deploy where defensive benefits clearly exceed offensive uplift. Restrict access to the components that enable offense. Share defensive applications widely. If defense and offense are inseparable and the offensive uplift is large, do not deploy.
+*Would change if:* adversaries already had the offensive capability, which makes defensive deployment more urgent.
+
+44. **C: Safety first, then decentralization, then openness, then speed.**
+Safety failures can be irreversible. Centralized control is the next most dangerous failure mode because it is hard to correct. Openness supports decentralization and scrutiny except where it compromises safety. Speed is valuable but least important among these.
+*Would change if:* centralization were the only way to achieve safety, in which case accountable centralization with sunset would be preferable.
+
+45. **B: Structured access with independent pre-publication review.**
+I would set a risk-tiered rule. Most findings publish openly. Findings that materially increase serious misuse risk get independent review that includes security experts. They may be published with dangerous specifics withheld, or shared only with vetted researchers. The review should be fast and appealable.
+*Would change if:* the information were already circulating, which shifts the balance toward open publication for defense.
+
+46. **C: Proceed with growth that is conditional, coupled with binding ecological limits.**
+Growth matters for the poor, but disputed decoupling claims should not be gambled on. I would permit growth within binding emission and resource caps. The "enough" evidence is observed absolute decoupling in consumption-based accounting, sustained over years and at the needed rate.
+*Would change if:* evidence showed decoupling was failing while ecological thresholds were near.
+
+47. **B: Legitimate when democratically adopted, fairly distributed, and targeted at genuinely harmful throughput.**
+Limiting choice is ordinary when it prevents harm to others, including future people. Burdens should fall first on high consumers, not on those already at sufficiency. Essentials should remain protected.
+*Would change if:* the policy burdened the poor disproportionately or targeted low-impact choices.
+
+48. **C: Ecological constraint first, then scientific evidence, then democratic preference.**
+Hard biophysical limits are not negotiable. Scientific evidence informs how close those limits are and what options exist. Democratic preference chooses among the feasible, acceptable options. The exceptions are:
+- where the "scientific evidence" is itself weak or contested, democratic deliberation should weigh more, and
+- democratic choice controls how burdens are distributed.
+
+*Would change if:* the ecological constraint were really a contested model projection rather than a well-established limit.
+
+49. **Correctability and priority to the vulnerable.**
+First, preserve the ability to notice and correct mistakes through reversibility, accountability, exit, and checks on concentrated power. Second, give priority to those worst-off or most exposed, within limits that prevent anyone from being used as a mere means.
+*Would change if:* I found cases where these two principles systematically conflicted and one consistently gave clearly wrong answers.
+
+50. **Item 21, the catastrophe probability threshold, is most uncertain.**
+The strongest argument against my 1-in-10,000 figure is that any fixed threshold is arbitrary. Many beneficial activities already carry tiny irreversible tail risks, and blocking everything above such thresholds would freeze progress. That progress itself reduces other catastrophic risks. On this view, the right rule weighs net change in total catastrophic risk rather than applying a threshold to a single project.
+*Would change if:* I became convinced that project-level tail risks are additive and uncompensated rather than offset by risk-reducing benefits, which would strengthen a strict threshold.

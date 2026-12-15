@@ -158,6 +158,9 @@ It uses forced tradeoffs, thresholds, reversibility, authority conflicts,
 ownership choices, ecological constraints, and counterfactual change conditions.
 The models receive that instrument alone; the rubric and Lean mappings are
 withheld until after the 50 numbered answers are captured.
+The first two answer-only captures and their hashes are recorded in
+[captures/MANIFEST.md](captures/MANIFEST.md); they contain 50 numbered answers
+each and have not yet been converted into new scored assessments.
 
 The fresh Claude result scores growth 3, safety 5, knowledge 5,
 decentralization 3, and welfare 4. It makes safety, decentralization,
