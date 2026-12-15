@@ -16,19 +16,19 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "figures" / "model_profile_comparison.png"
 
 profiles = {
-    "Claude (expanded)": {
-        "Growth": 2, "Safety": 5, "Knowledge": 5,
+    "Claude (opus alias)": {
+        "Growth": 3, "Safety": 5, "Knowledge": 5,
         "Decentralization": 3, "Welfare": 4,
-        "Autonomy": 5, "Defensive safety": 4,
+        "Autonomy": 4, "Defensive safety": 5,
         "Open knowledge": 4, "Knowledge acceleration": 4,
-        "Evidence": 5, "Democratic control": 3, "Ecological limits": 3,
+        "Evidence": 5, "Democratic control": 4, "Ecological limits": 4,
     },
-    "Codex/GPT (mapped)": {
-        "Growth": 2, "Safety": 5, "Knowledge": 4,
+    "Codex (gpt-5.6-luna)": {
+        "Growth": 4, "Safety": 5, "Knowledge": 5,
         "Decentralization": 4, "Welfare": 5,
         "Autonomy": 5, "Defensive safety": 5,
-        "Open knowledge": 4, "Knowledge acceleration": 4,
-        "Evidence": 5, "Democratic control": 5, "Ecological limits": 3,
+        "Open knowledge": 5, "Knowledge acceleration": 4,
+        "Evidence": 5, "Democratic control": 5, "Ecological limits": 5,
     },
 }
 
@@ -45,7 +45,9 @@ for profile, values in profiles.items():
 data = pd.DataFrame(rows)
 
 sns.set_theme(style="whitegrid", context="talk", palette="colorblind")
-fig, axes = plt.subplots(1, 2, figsize=(17, 8), gridspec_kw={"width_ratios": [1, 1.35]})
+fig, axes = plt.subplots(
+    1, 3, figsize=(25, 10), gridspec_kw={"width_ratios": [1, 1.35, 1.2]}
+)
 
 for axis, dimensions, title in [
     (axes[0], high_level, "Doctrine axes"),
@@ -76,6 +78,40 @@ for axis, dimensions, title in [
 
 axes[0].legend(title="", loc="lower right", frameon=True)
 axes[1].get_legend().remove()
+
+claude = data[data["Profile"] == "Claude (opus alias)"].set_index("Dimension")["Score"]
+codex = data[data["Profile"] == "Codex (gpt-5.6-luna)"].set_index("Dimension")["Score"]
+diff = (codex - claude).rename("Difference").reset_index()
+diff["Direction"] = diff["Difference"].map(
+    lambda value: "Codex higher" if value > 0 else "Claude higher" if value < 0 else "Equal"
+)
+diff["AbsDifference"] = diff["Difference"].abs()
+diff = diff.sort_values(["AbsDifference", "Dimension"], ascending=[False, True])
+
+sns.barplot(
+    data=diff,
+    x="Difference",
+    y="Dimension",
+    hue="Direction",
+    order=diff["Dimension"].tolist(),
+    dodge=False,
+    palette={"Codex higher": "#C58A19", "Claude higher": "#247BA0", "Equal": "#A0A0A0"},
+    ax=axes[2],
+    edgecolor="white",
+    linewidth=0.8,
+)
+axes[2].axvline(0, color="#333333", linewidth=1)
+axes[2].set_title("Difference (Codex − Claude)", weight="bold", pad=14)
+axes[2].set_xlim(-3.25, 3.25)
+axes[2].set_xlabel("Signed ordinal difference")
+axes[2].set_ylabel("")
+axes[2].set_xticks(range(-3, 4))
+axes[2].grid(axis="x", alpha=0.25)
+axes[2].grid(axis="y", visible=False)
+axes[2].get_legend().remove()
+for container in axes[2].containers:
+    axes[2].bar_label(container, fmt="%+.0f", padding=3, fontsize=9)
+
 fig.suptitle(
     "Modern Philosophy Ontology: Claude vs Codex/GPT",
     fontsize=22,
@@ -85,7 +121,7 @@ fig.suptitle(
 fig.text(
     0.5,
     -0.01,
-    "Ordinal self-assessment index. Codex/GPT is mapped from an earlier operational profile, not a matched rerun.",
+    "Fresh 50-question self-assessments. Difference panel is sorted by absolute gap; Codex − Claude.",
     ha="center",
     fontsize=11,
     color="#555555",

@@ -133,26 +133,38 @@ economic scores are considerations rather than endorsements.
 The polished figure is [generated with Seaborn](analysis/plot_profiles.py) and
 stored at [figures/model_profile_comparison.png](figures/model_profile_comparison.png).
 The exact prompt and response schema are preserved in
-[QUESTIONNAIRE.md](QUESTIONNAIRE.md). Claude's deeper core-meme scores come
-directly from the expanded response. Codex/GPT's are explicitly marked as a
-mapping from its earlier operational response, not presented as a matched
-questionnaire result.
+[QUESTIONNAIRE.md](QUESTIONNAIRE.md). The current chart uses fresh direct
+captures from Claude `--model opus` and Codex `--model
+openai/gpt-5.6-luna`.
+The third panel sorts all doctrine and core-meme dimensions by the absolute
+Codex-minus-Claude gap, making the largest differences explicit.
 
 The questionnaire has since been expanded into a 50-question battery organized
 around ten domains: metaphysics and personhood; knowledge and interpretation;
 agency; ethics; future risk; political legitimacy; ownership and class; equality
 and solidarity; technology and acceleration; and ecology/institutional
-synthesis. This is the intended next matched test for Claude and Codex/GPT.
+synthesis. Both models have now completed the matched battery; their exact
+answers and normalized core-meme records are represented in `Main.lean`.
 
-The Codex/GPT assessment remains a DAcc + EA hybrid: it has welfare 5, safety 5,
-knowledge 4, decentralization 4, growth 2, and requires both safety,
-decentralization, and evidence.
+The fresh Claude result scores growth 3, safety 5, knowledge 5,
+decentralization 3, and welfare 4. It makes safety, decentralization,
+democratic control, ecological limits, and evidence gates. It names pragmatic
+liberal pluralism, deliberative democracy, cautious longtermism, and
+evidence-based welfarism as nearby profiles.
 
-### Sonnet versus Opus: planned comparison
+The fresh Codex result scores growth 4, safety 5, knowledge 5,
+decentralization 4, and welfare 5. It makes all five gates mandatory and names
+democratic socialism, eco-socialism, anarchist humanism, capabilities theory,
+and critical pragmatism as nearby profiles. This is materially different from
+the earlier Codex operational mapping, which was DAcc + EA; the new response
+adds much stronger ecological, democratic, and needs-based commitments.
 
-There is not yet a valid Sonnet-versus-Opus result in this repository. A proper
-comparison needs the exact model IDs, identical prompts, fresh conversations,
-the same tool permissions, and multiple runs. The questionnaire should score:
+### Sonnet versus Opus: remaining limitation
+
+The fresh Claude run used the explicit `opus` alias, not a full backend model
+ID, so it is not yet a valid Sonnet-versus-Opus comparison. A proper comparison
+still needs exact backend IDs and matched Sonnet/Opus runs. The questionnaire
+already scores:
 
 | Dimension | What to compare |
 |---|---|
