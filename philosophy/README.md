@@ -81,3 +81,6 @@ and source guide is [`RESEARCH.md`](RESEARCH.md).
 
 The exact expanded prompt is preserved in
 [`QUESTIONNAIRE.md`](QUESTIONNAIRE.md).
+It now contains a 50-question battery covering metaphysics, epistemology,
+agency, ethics, future generations, political legitimacy, economics, equality,
+technology, ecology, and hybrid classification.

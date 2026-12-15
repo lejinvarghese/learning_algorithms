@@ -138,6 +138,12 @@ directly from the expanded response. Codex/GPT's are explicitly marked as a
 mapping from its earlier operational response, not presented as a matched
 questionnaire result.
 
+The questionnaire has since been expanded into a 50-question battery organized
+around ten domains: metaphysics and personhood; knowledge and interpretation;
+agency; ethics; future risk; political legitimacy; ownership and class; equality
+and solidarity; technology and acceleration; and ecology/institutional
+synthesis. This is the intended next matched test for Claude and Codex/GPT.
+
 The Codex/GPT assessment remains a DAcc + EA hybrid: it has welfare 5, safety 5,
 knowledge 4, decentralization 4, growth 2, and requires both safety,
 decentralization, and evidence.
