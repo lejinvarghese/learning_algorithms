@@ -1,2 +1,0 @@
-import Accelerationism.Doctrine
-import Accelerationism.Schools

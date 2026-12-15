@@ -1,4 +1,4 @@
-import Accelerationism.Doctrine
+import Philosophy.Doctrine
 
 /-!
 # A small registry of modern philosophical schools
@@ -8,7 +8,7 @@ records a few commitments useful for comparison and leaves out much more than
 it includes.  The source ledger explains the selection and its limits.
 -/
 
-namespace Accelerationism
+namespace Philosophy
 
 inductive ModernSchool where
   | postmodernism
@@ -486,4 +486,4 @@ theorem socialism_does_not_imply_democratic_control :
     ¬ sharedMeme .democraticControl [.socialism] := by
   simp [sharedMeme, coreMemeSet]
 
-end Accelerationism
+end Philosophy

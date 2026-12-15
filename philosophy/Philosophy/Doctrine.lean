@@ -5,7 +5,7 @@ This file formalizes a *schema* for comparing doctrines. It does not claim that
 the labels EAcc, DAcc, or KAcc have canonical definitions. See `RESEARCH.md`.
 -/
 
-namespace Accelerationism
+namespace Philosophy
 
 inductive Axis where
   | growth
@@ -143,4 +143,4 @@ theorem dacc_not_eacc (d : Doctrine) (hd : DAcc d) : ¬ EAcc d := by
   have contradiction : false = true := hfalse.symm.trans htrue
   cases contradiction
 
-end Accelerationism
+end Philosophy

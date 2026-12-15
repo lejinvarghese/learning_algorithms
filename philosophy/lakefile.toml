@@ -1,0 +1,10 @@
+name = "philosophy"
+version = "0.1.0"
+defaultTargets = ["Philosophy"]
+
+[[lean_lib]]
+name = "Philosophy"
+
+[[lean_exe]]
+name = "PhilosophyMain"
+root = "Main"

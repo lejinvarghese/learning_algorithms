@@ -1,6 +1,6 @@
-import Accelerationism.Doctrine
+import Philosophy.Doctrine
 
-open Accelerationism
+open Philosophy
 
 def eaccExample : Doctrine :=
   { priority := fun x => match x with
@@ -158,4 +158,4 @@ example : ¬ KAcc claudeExpandedAssessment.doctrine := by
 example : ¬ EffectiveAltruism claudeExpandedAssessment.doctrine := by
   simp [EffectiveAltruism, claudeExpandedAssessment]
 
-def main : IO Unit := IO.println "Accelerationism schema loaded."
+def main : IO Unit := IO.println "Modern philosophy ontology loaded."
