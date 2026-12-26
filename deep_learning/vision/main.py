@@ -63,6 +63,7 @@ def run_train(config: Config):
 async def run_full_pipeline(config: Config):
     """Run complete pipeline: scrape -> process -> train."""
     logger.info("Starting full pipeline...")
+    base_data_dir = config.data_dir
     
     # Step 1: Scrape
     scraped = await run_scrape(config)
@@ -70,15 +71,15 @@ async def run_full_pipeline(config: Config):
         logger.error("No images scraped. Exiting.")
         return
         
-    # Step 2: Process
-    # Reset data_dir for processing
-    config.data_dir = "data"
+    # Step 2: Process the raw data in the configured data directory.
+    config.data_dir = base_data_dir
     processed = await run_process(config)
     if processed == 0:
         logger.error("No images processed. Exiting.")
         return
         
-    # Step 3: Train
+    # Step 3: Train from the processed data in the same configured directory.
+    config.data_dir = base_data_dir
     run_train(config)
 
 

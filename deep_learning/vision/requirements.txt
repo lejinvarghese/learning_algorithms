@@ -2,8 +2,10 @@
 torch>=2.0.1
 torchvision>=0.15.2
 torchaudio>=2.0.2
-transformers>=4.37.0
-diffusers>=0.27.0
+transformers>=4.51.0
+# Flux2KleinPipeline and the FLUX.2 VAE/scheduler APIs are not present in old
+# Diffusers releases. Keep this floor aligned with the training/inference code.
+diffusers>=0.43.0
 accelerate>=0.26.0
 
 # LoRA and PEFT
@@ -39,6 +41,7 @@ pyyaml>=6.0.0
 numpy>=1.24.0
 scipy>=1.12.0
 python-dotenv>=1.0.0
+runpod>=1.7.0
 
 # Memory optimization (optional but recommended)
 xformers>=0.0.23; sys_platform != "darwin"

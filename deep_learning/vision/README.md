@@ -146,7 +146,7 @@ Key settings in `config.yaml`:
 
 ```yaml
 # Model
-model_name: "black-forest-labs/FLUX.1-dev"
+model_name: "black-forest-labs/FLUX.2-klein-base-9B"
 lora_rank: 16
 lora_alpha: 16.0
 
@@ -176,35 +176,39 @@ gsutil -m cp -r gs://your-bucket/lora-checkpoints/final/ ./my-lora/
 
 ### Generate Images
 
-```python
-from diffusers import FluxPipeline
-import torch
+The published adapter is available at [lv12/flux2-klein-aesthetic-lora](https://huggingface.co/lv12/flux2-klein-aesthetic-lora). By default, `infer.py` downloads that adapter automatically:
 
-# Load FLUX + your LoRA
-pipe = FluxPipeline.from_pretrained(
-    "black-forest-labs/FLUX.1-dev",
-    torch_dtype=torch.bfloat16
-).to("cuda")
-
-pipe.load_lora_weights("./my-lora")
-
-# Generate with your aesthetic
-image = pipe(
-    "aesthetic style, beautiful landscape at sunset",
-    num_inference_steps=28,
-    guidance_scale=3.5,
-    height=1024,
-    width=1024
-).images[0]
-
-image.save("output.png")
+```bash
+python infer.py \
+  --prompt "aesthetic style, beautiful landscape at sunset" \
+  --output output.png \
+  --steps 28 \
+  --guidance-scale 4.0
 ```
+
+Use `--lora ./my-lora` for a local adapter, or `--no-lora` for a base-model comparison.
 
 ## 📚 Documentation
 
 - **[RunPod Deployment Guide](docs/RUNPOD_DEPLOYMENT.md)** - Complete deployment walkthrough
 - **[Validation Report](docs/VALIDATION_REPORT.md)** - Code testing and validation results
 - **[Test Scripts](tests/)** - Validation and testing utilities
+
+### Repeatable RunPod one-epoch pipeline
+
+The repository includes a REST-based workflow that does not require SSH. It downloads fresh favorites, processes them, trains for one epoch, generates a test image, downloads that image, and terminates the pod.
+
+```bash
+cd vision
+python -m pip install runpod python-dotenv
+export RUNPOD_API_KEY=...
+export HF_TOKEN=...
+export DEVIANTART_CLIENT_ID=...
+export DEVIANTART_CLIENT_SECRET=...
+bash scripts/runpod_full_pipeline.sh
+```
+
+The script uses `runpod_one_epoch.yaml`, the pinned environment in `scripts/runpod_setup.sh`, and the REST helper in `scripts/runpod_api.py`. Set `KEEP_POD=1` to leave the pod running for inspection, or set `POD_ID=<existing-id>` to reuse a ready pod.
 
 ## 💡 Next Steps
 
@@ -233,20 +237,8 @@ bash runpod_quickstart.sh
 # Download checkpoints from GCS
 gsutil -m cp -r gs://your-bucket/lora-checkpoints/final/ ./my-lora/
 
-# Test your LoRA
-python -c "
-from diffusers import FluxPipeline
-import torch
-
-pipe = FluxPipeline.from_pretrained(
-    'black-forest-labs/FLUX.1-dev',
-    torch_dtype=torch.bfloat16
-).to('cuda')
-
-pipe.load_lora_weights('./my-lora')
-img = pipe('aesthetic style, portrait').images[0]
-img.save('test.png')
-"
+# Test the published LoRA with the exact FLUX.2 Klein base used for training
+python infer.py --prompt "aesthetic style, portrait" --output test.png
 ```
 
 ### 4. Iterate & Improve
