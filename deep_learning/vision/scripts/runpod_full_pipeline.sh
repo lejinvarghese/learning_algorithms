@@ -55,10 +55,18 @@ DA_ID="$DEVIANTART_CLIENT_ID" DA_SECRET="$DEVIANTART_CLIENT_SECRET" HF_TOKEN="$H
   --env "DEVIANTART_CLIENT_ID=$DEVIANTART_CLIENT_ID" \
   --env "DEVIANTART_CLIENT_SECRET=$DEVIANTART_CLIENT_SECRET" \
   --env "HF_TOKEN=$HF_TOKEN" "$POD_ID" -- sh -c \
-  'cd /workspace/vision && nohup python3 main.py --mode full --config /workspace/runpod_one_epoch.yaml > /workspace/pipeline.log 2>&1 &'
+  'cd /workspace/vision && nohup sh -c "python3 main.py --mode full --config /workspace/runpod_one_epoch.yaml > /workspace/pipeline.log 2>&1; code=\$?; if [ \$code -eq 0 ]; then touch /workspace/pipeline.done; else touch /workspace/pipeline.failed; fi; exit \$code" >/dev/null 2>&1 &'
 
 echo "Running fresh scrape/process/one-epoch training on pod $POD_ID..."
-until "${API[@]}" exec "$POD_ID" -- test -f /workspace/outputs_fresh/checkpoints/final/adapter_model.safetensors >/dev/null 2>&1; do
+while true; do
+  if "${API[@]}" exec "$POD_ID" -- test -f /workspace/outputs_fresh/checkpoints/final/adapter_model.safetensors >/dev/null 2>&1; then
+    break
+  fi
+  if "${API[@]}" exec "$POD_ID" -- test -f /workspace/pipeline.failed >/dev/null 2>&1; then
+    echo "Pipeline failed; recent log:" >&2
+    "${API[@]}" exec "$POD_ID" -- tail -100 /workspace/pipeline.log >&2 || true
+    exit 1
+  fi
   sleep 30
 done
 
