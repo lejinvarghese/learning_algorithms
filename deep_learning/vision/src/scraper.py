@@ -67,14 +67,19 @@ class DeviantArtScraper:
         downloaded = 0
         offset = 0
         
-        while downloaded < self.config.max_images:
+        # max_images=0 means all available favorites; a positive value is a
+        # deliberate cap for smoke tests or bounded jobs.
+        while self.config.max_images <= 0 or downloaded < self.config.max_images:
             # Get favorites batch
             url = "https://www.deviantart.com/api/v1/oauth2/collections/all"
             headers = {'Authorization': f'Bearer {self.access_token}'}
             params = {
                 'username': username,
                 'offset': offset,
-                'limit': min(24, self.config.max_images - downloaded)
+                'limit': (
+                    24 if self.config.max_images <= 0
+                    else min(24, self.config.max_images - downloaded)
+                )
             }
             
             async with self.session.get(url, headers=headers, params=params) as response:
@@ -90,7 +95,7 @@ class DeviantArtScraper:
                 
                 # Download images
                 for item in results:
-                    if downloaded >= self.config.max_images:
+                    if self.config.max_images > 0 and downloaded >= self.config.max_images:
                         break
                     
                     # Get image URL

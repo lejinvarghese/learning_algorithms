@@ -210,6 +210,8 @@ bash scripts/runpod_full_pipeline.sh
 
 The script uses `runpod_one_epoch.yaml`, the pinned environment in `scripts/runpod_setup.sh`, and the REST helper in `scripts/runpod_api.py`. Set `KEEP_POD=1` to leave the pod running for inspection, or set `POD_ID=<existing-id>` to reuse a ready pod.
 
+`runpod_one_epoch.yaml` sets `max_images: 0`, which means download favorites until DeviantArt returns no more results. Set it to a positive number when you intentionally want a bounded smoke test.
+
 ## 💡 Next Steps
 
 ### 1. First-Time Setup

@@ -13,7 +13,8 @@ gradient_accumulation_steps: 4
 mixed_precision: bf16
 save_every_n_steps: 0
 deviantart_url: https://www.deviantart.com/lejinvr/favourites
-max_images: 1000
+# Download all available favorites; use a positive value for a bounded smoke test.
+max_images: 0
 resolution: 1024
 use_bucketing: true
 bucket_step: 64
