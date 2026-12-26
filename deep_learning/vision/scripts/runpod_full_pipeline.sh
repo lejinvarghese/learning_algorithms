@@ -38,7 +38,14 @@ COPYFILE_DISABLE=1 tar czf /tmp/vision-runpod.tar.gz \
 "${API[@]}" exec "$POD_ID" -- sh -c \
   'nohup bash /workspace/vision/scripts/runpod_setup.sh > /workspace/setup.log 2>&1 &'
 echo "Installing pinned runtime dependencies..."
-until "${API[@]}" exec "$POD_ID" -- test -f /workspace/setup.done >/dev/null 2>&1; do
+while true; do
+  if "${API[@]}" exec "$POD_ID" -- test -f /workspace/setup.done >/dev/null 2>&1; then
+    break
+  fi
+  if "${API[@]}" exec "$POD_ID" -- test -f /workspace/setup.failed >/dev/null 2>&1; then
+    echo "RunPod setup failed; inspect /workspace/setup.log on pod $POD_ID" >&2
+    exit 1
+  fi
   sleep 15
 done
 

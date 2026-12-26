@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
+trap 'touch /workspace/setup.failed' ERR
 
-# Install the known-good CUDA 12.4 pair first. Installing the unconstrained
-# project requirements can replace these with incompatible Torch builds.
-python3 -m pip install --no-cache-dir --force-reinstall \
-  torch==2.4.1 torchvision==0.19.1 \
-  --index-url https://download.pytorch.org/whl/cu124
-
-python3 -m pip install --no-cache-dir \
+# The RunPod PyTorch image already contains a compatible CUDA Torch/TorchVision
+# pair. Do not let pip replace it while installing the model libraries.
+python3 -m pip install --no-cache-dir --no-deps \
   diffusers==0.43.0 transformers==5.27.1 accelerate==1.16.0 \
   peft==0.22.0 safetensors==0.8.0 huggingface_hub==2.8.0 \
-  python-dotenv aiohttp
+  tokenizers==0.23.3 kernels==0.19.3
+python3 -m pip install --no-cache-dir python-dotenv aiohttp
 
 python3 - <<'PY'
 import torch
