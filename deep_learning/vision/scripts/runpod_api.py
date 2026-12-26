@@ -158,7 +158,9 @@ def main() -> None:
         raise SystemExit("Timed out waiting for pod readiness")
     elif args.action == "exec":
         command = args.command[1:] if args.command[:1] == ["--"] else args.command
-        print(json.dumps(exec_command(args.pod_id, command, parse_env(args.env), args.timeout), indent=2))
+        result = exec_command(args.pod_id, command, parse_env(args.env), args.timeout)
+        print(json.dumps(result, indent=2))
+        raise SystemExit(result.get("exitCode", 0) or 0)
     elif args.action == "upload":
         upload(args.pod_id, args.local_path, args.remote_path)
     elif args.action == "download":

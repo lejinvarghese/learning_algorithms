@@ -43,10 +43,10 @@ until "${API[@]}" exec "$POD_ID" -- test -f /workspace/setup.done >/dev/null 2>&
 done
 
 DA_ID="$DEVIANTART_CLIENT_ID" DA_SECRET="$DEVIANTART_CLIENT_SECRET" HF_TOKEN="$HF_TOKEN" \
-  "${API[@]}" exec "$POD_ID" \
+  "${API[@]}" exec \
   --env "DEVIANTART_CLIENT_ID=$DEVIANTART_CLIENT_ID" \
   --env "DEVIANTART_CLIENT_SECRET=$DEVIANTART_CLIENT_SECRET" \
-  --env "HF_TOKEN=$HF_TOKEN" -- sh -c \
+  --env "HF_TOKEN=$HF_TOKEN" "$POD_ID" -- sh -c \
   'cd /workspace/vision && nohup python3 main.py --mode full --config /workspace/runpod_one_epoch.yaml > /workspace/pipeline.log 2>&1 &'
 
 echo "Running fresh scrape/process/one-epoch training on pod $POD_ID..."
@@ -56,8 +56,7 @@ done
 
 echo "Training complete; running LoRA inference..."
 DA_ID="$DEVIANTART_CLIENT_ID" DA_SECRET="$DEVIANTART_CLIENT_SECRET" HF_TOKEN="$HF_TOKEN" \
-  "${API[@]}" exec "$POD_ID" \
-  --env "HF_TOKEN=$HF_TOKEN" -- sh -c \
+  "${API[@]}" exec --env "HF_TOKEN=$HF_TOKEN" "$POD_ID" -- sh -c \
   'cd /workspace/vision && nohup python3 infer.py --lora /workspace/outputs_fresh/checkpoints/final --prompt "aesthetic style, a cyberpunk city street after rain, neon lights, cinematic composition" --output /workspace/fresh-lora.png --steps 28 --guidance-scale 4.0 --seed 42 > /workspace/infer.log 2>&1 &'
 
 until "${API[@]}" exec "$POD_ID" -- test -f /workspace/fresh-lora.png >/dev/null 2>&1; do
