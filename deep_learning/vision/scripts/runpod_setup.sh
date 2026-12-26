@@ -12,7 +12,8 @@ python3 -m pip install --no-cache-dir --no-deps \
   diffusers==0.43.0 transformers==5.27.1 accelerate==1.16.0 \
   peft==0.22.0 safetensors==0.8.0 huggingface_hub==2.8.0 \
   tokenizers==0.23.3 kernels==0.19.3
-python3 -m pip install --no-cache-dir python-dotenv aiohttp
+python3 -m pip install --no-cache-dir \
+  python-dotenv aiohttp tqdm pyyaml numpy requests packaging filelock fsspec pillow
 
 python3 - <<'PY'
 import torch
