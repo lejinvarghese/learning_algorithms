@@ -13,7 +13,8 @@ python3 -m pip install --no-cache-dir --no-deps \
   peft==0.22.0 safetensors==0.8.0 huggingface_hub==2.8.0 \
   tokenizers==0.23.3 kernels==0.19.3
 python3 -m pip install --no-cache-dir \
-  python-dotenv aiohttp tqdm pyyaml numpy requests packaging filelock fsspec pillow
+  python-dotenv aiohttp tqdm pyyaml numpy requests packaging filelock fsspec pillow \
+  click hf-xet httpx2 regex typer anyio
 
 python3 - <<'PY'
 import torch
