@@ -2,8 +2,12 @@
 set -euo pipefail
 trap 'touch /workspace/setup.failed' ERR
 
-# The RunPod PyTorch image already contains a compatible CUDA Torch/TorchVision
-# pair. Do not let pip replace it while installing the model libraries.
+# Pin the known-good CUDA 12.4 pair used by the successful FLUX.2 inference
+# pod. The image's older TorchVision build can fail while registering nms.
+python3 -m pip install --no-cache-dir --force-reinstall \
+  torch==2.6.0 torchvision==0.21.0 \
+  --index-url https://download.pytorch.org/whl/cu124
+
 python3 -m pip install --no-cache-dir --no-deps \
   diffusers==0.43.0 transformers==5.27.1 accelerate==1.16.0 \
   peft==0.22.0 safetensors==0.8.0 huggingface_hub==2.8.0 \

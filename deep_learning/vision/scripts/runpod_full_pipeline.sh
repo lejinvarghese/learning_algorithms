@@ -44,6 +44,7 @@ while true; do
   fi
   if "${API[@]}" exec "$POD_ID" -- test -f /workspace/setup.failed >/dev/null 2>&1; then
     echo "RunPod setup failed; inspect /workspace/setup.log on pod $POD_ID" >&2
+    "${API[@]}" exec "$POD_ID" -- tail -80 /workspace/setup.log >&2 || true
     exit 1
   fi
   sleep 15
