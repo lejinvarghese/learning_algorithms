@@ -6,6 +6,7 @@ plain diffusers. The version being replaced stays available under a tag.
 
     venv/bin/python scripts/publish_lora.py runs/<date>                      # build only
     venv/bin/python scripts/publish_lora.py runs/<date> --upload             # publish
+    venv/bin/python scripts/publish_lora.py runs/<date> --upload --card-only # model card and image only
 """
 import argparse
 import re
@@ -39,11 +40,22 @@ curated collection of mostly cyberpunk, sci-fi and fantasy character art.
 
 There is **no trigger word**: the style is meant to apply to ordinary prompts such as "a woman".
 
+## Base model vs this LoRA
+
+Same prompts and seed in every column. **"base"** is FLUX.2 Klein without the LoRA and
+**"{checkpoint}"** is the published version.
+
 ![Base model compared with the LoRA, same prompts and seed](comparison.png)
 
-*Same prompts and seed in every column. "{checkpoint}" is the published version.*
+## How to run
 
-## Usage
+You need an NVIDIA GPU and access to the base model: accept its terms on the
+[model page](https://huggingface.co/{base_model}), then log in.
+
+```bash
+pip install -U torch diffusers transformers accelerate peft
+hf auth login
+```
 
 ```python
 import torch
@@ -52,13 +64,21 @@ from diffusers import Flux2KleinPipeline
 pipe = Flux2KleinPipeline.from_pretrained("{base_model}", torch_dtype=torch.bfloat16)
 pipe.load_lora_weights("{repo}", adapter_name="aesthetic")
 pipe.set_adapters(["aesthetic"], adapter_weights=[1.0])
-pipe.to("cuda")
+pipe.to("cuda")  # short on GPU memory? use pipe.enable_model_cpu_offload() instead
 
-image = pipe("a woman", num_inference_steps=28, guidance_scale=4.0).images[0]
+image = pipe(
+    "a woman",
+    num_inference_steps=28,
+    guidance_scale=4.0,
+    height=1024,
+    width=1024,
+    generator=torch.Generator("cuda").manual_seed(42),
+).images[0]
 image.save("output.png")
 ```
 
-1.0 is the trained strength. Lower it for a subtler effect.
+1.0 is the trained strength. Lower it for a subtler effect. To see the base model on the same seed,
+call `pipe.disable_lora()` and generate again.
 
 ## Training
 
@@ -103,6 +123,7 @@ def main() -> None:
     parser.add_argument("--steps", type=int, help="optimizer steps, if they can't be read from the run")
     parser.add_argument("--old-tag", default="v1-broken", help="tag for the version being replaced")
     parser.add_argument("--upload", action="store_true")
+    parser.add_argument("--card-only", action="store_true", help="leave the published weights alone")
     args = parser.parse_args()
 
     config = Config.from_yaml(str(args.run / "config.yaml"))
@@ -123,6 +144,11 @@ def main() -> None:
     from huggingface_hub import HfApi
 
     api = HfApi()
+    if args.card_only:
+        commit = api.upload_folder(repo_id=args.repo, folder_path=out, allow_patterns=["README.md", "comparison.png"],
+                                   commit_message="Update model card")
+        print(f"Model card updated: {commit.commit_url}")
+        return
     if args.old_tag not in {t.name for t in api.list_repo_refs(args.repo).tags}:
         api.create_tag(args.repo, tag=args.old_tag)
     commit = api.upload_folder(repo_id=args.repo, folder_path=out, delete_patterns=OLD_FILES,

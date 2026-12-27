@@ -13,11 +13,36 @@ Train personalized FLUX LoRA adapters from your DeviantArt favorites. Optimized 
 
 ## 🔁 Weekly pipeline
 
-One command, from your DeviantArt favourites to a base-vs-LoRA comparison:
+**First time only**, from this folder (`deep_learning/vision`):
 
 ```bash
-venv/bin/python scripts/runpod_full_pipeline.py
+python3 -m venv venv
+venv/bin/pip install -r requirements.txt
 ```
+
+Then put `DEVIANTART_CLIENT_ID`, `DEVIANTART_CLIENT_SECRET`, `RUNPOD_API_KEY` and `HF_TOKEN`
+(with write access, to publish) in `.env`.
+
+**Every week:**
+
+```bash
+# 1. Download favourites, caption, train on RunPod, compare with the base model
+venv/bin/python scripts/runpod_full_pipeline.py
+
+# 2. Look at runs/<date>/comparison/comparison.png
+
+# 3. If you like it, publish to Hugging Face
+venv/bin/python scripts/publish_lora.py runs/<date> --upload
+```
+
+Training and comparing took about 75 minutes for 690 images on an A40. Keep this machine awake and
+online throughout (on a Mac, put `caffeinate -i` in front of the first command).
+
+Latest published result, same prompts and seed ("final" is the published LoRA):
+
+![Base model compared with the LoRA](https://huggingface.co/lv12/flux2-klein-aesthetic-lora/resolve/main/comparison.png)
+
+What step 1 does:
 
 | Stage | Where | What it does |
 |---|---|---|
@@ -25,11 +50,10 @@ venv/bin/python scripts/runpod_full_pipeline.py
 | Filter | this machine | Skips the blurred previews DeviantArt serves for restricted posts |
 | Caption | this machine | Qwen2-VL: a plain, a short and a detailed caption per image; cached |
 | Train | RunPod | Trains a new LoRA from the base model on all current favourites |
-| Compare | RunPod | Renders the base model and three checkpoints with the same prompts and seed |
+| Compare | RunPod | Renders the base model and up to three checkpoints with the same prompts and seed |
 | Download | this machine | `runs/<date>/`: comparison grid, compared checkpoints, log, config |
 
-All settings are in `runpod_weekly.yaml`. Put `DEVIANTART_CLIENT_ID`, `DEVIANTART_CLIENT_SECRET`,
-`RUNPOD_API_KEY` and `HF_TOKEN` in `.env` or the environment. The pod is terminated when the run
+All settings are in `runpod_weekly.yaml`. The pod is terminated when the run
 ends, fails or passes `--max-hours`, but only while this machine stays awake and online.
 
 ```bash
@@ -38,10 +62,10 @@ venv/bin/python scripts/runpod_full_pipeline.py --max-steps 4    # cheap end-to-
 venv/bin/python -m pytest tests/test_pipeline.py tests/test_flow_objective.py
 ```
 
-Publish a run's LoRA to Hugging Face, or export it as a single file for tools such as mflux:
+Update only the Hugging Face model card, or export a LoRA as a single file for tools such as mflux:
 
 ```bash
-venv/bin/python scripts/publish_lora.py runs/<date> --upload
+venv/bin/python scripts/publish_lora.py runs/<date> --upload --card-only
 venv/bin/python scripts/export_lora.py runs/<date>/checkpoints/final my_lora.safetensors
 ```
 
