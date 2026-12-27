@@ -124,7 +124,8 @@ def main():
         logger.info("Using default config")
         
     # Ensure output directories exist
-    os.makedirs(config.output_dir, exist_ok=True)
+    if args.mode in ("train", "compare", "full"):
+        os.makedirs(config.output_dir, exist_ok=True)
     os.makedirs(config.data_dir, exist_ok=True)
     
     # Run based on mode

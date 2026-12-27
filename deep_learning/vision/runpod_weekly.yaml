@@ -1,7 +1,7 @@
 # The weekly run. Used unchanged on this machine (prepare) and on the pod (train, compare).
 project_name: flux2-weekly
-data_dir: data/weekly
-output_dir: outputs/weekly
+data_dir: data
+output_dir: outputs  # on the pod; results are downloaded to runs/<date>/
 
 deviantart_url: https://www.deviantart.com/lejinvr/favourites
 max_images: 0  # all favourites

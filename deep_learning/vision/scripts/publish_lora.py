@@ -4,7 +4,7 @@
 The LoRA is exported with its trained strength baked in, so it works at weight 1.0 with
 plain diffusers. The version being replaced stays available under a tag.
 
-    venv/bin/python scripts/publish_lora.py runs/<date>                      # build only
+    venv/bin/python scripts/publish_lora.py runs/<date>                      # preview in runs/<date>/publish
     venv/bin/python scripts/publish_lora.py runs/<date> --upload             # publish
     venv/bin/python scripts/publish_lora.py runs/<date> --upload --card-only # model card and image only
 """
@@ -147,6 +147,7 @@ def main() -> None:
     if args.card_only:
         commit = api.upload_folder(repo_id=args.repo, folder_path=out, allow_patterns=["README.md", "comparison.png"],
                                    commit_message="Update model card")
+        shutil.rmtree(out)
         print(f"Model card updated: {commit.commit_url}")
         return
     if args.old_tag not in {t.name for t in api.list_repo_refs(args.repo).tags}:
@@ -157,6 +158,7 @@ def main() -> None:
         published = Path(api.hf_hub_download(args.repo, WEIGHTS, local_dir=tmp))
         if published.read_bytes() != (out / WEIGHTS).read_bytes():
             raise SystemExit("The published file differs from the local one")
+    shutil.rmtree(out)  # a copy of what is now on Hugging Face
     print(f"Published and verified: {commit.commit_url}")
 
 

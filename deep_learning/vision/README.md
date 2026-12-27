@@ -46,12 +46,21 @@ What step 1 does:
 
 | Stage | Where | What it does |
 |---|---|---|
-| Scrape | this machine | Downloads new favourites, with their tags, into `data/weekly/raw` |
+| Scrape | this machine | Downloads new favourites, with their tags, into `data/raw` |
 | Filter | this machine | Skips the blurred previews DeviantArt serves for restricted posts |
 | Caption | this machine | Qwen2-VL: a plain, a short and a detailed caption per image; cached |
 | Train | RunPod | Trains a new LoRA from the base model on all current favourites |
 | Compare | RunPod | Renders the base model and up to three checkpoints with the same prompts and seed |
 | Download | this machine | `runs/<date>/`: comparison grid, compared checkpoints, log, config |
+
+Only two folders hold generated files, and git ignores both:
+
+```
+data/raw/            your favourites and manifest.json
+data/train/          resized images with captions; rebuilt every run
+data/captions.jsonl  caption cache, so only new images are captioned
+runs/<date>/         one folder per training run; delete old ones freely
+```
 
 All settings are in `runpod_weekly.yaml`. The pod is terminated when the run
 ends, fails or passes `--max-hours`, but only while this machine stays awake and online.

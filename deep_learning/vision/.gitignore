@@ -90,7 +90,5 @@ htmlcov/
 tmp/
 temp/
 
-outputs_check/
-
 # Pipeline run results
 runs/
