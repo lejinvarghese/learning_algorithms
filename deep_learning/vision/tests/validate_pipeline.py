@@ -175,7 +175,7 @@ PIPELINE STAGES:
    - Saves processed images + .txt captions to data/train
 
 3️⃣  TRAINING (src/trainer.py)
-   - Loads FLUX.1-dev model from HuggingFace
+   - Loads FLUX.2 Klein model from HuggingFace
    - Applies LoRA adapters to transformer layers
    - Uses dual text encoders (CLIP-L + T5-XXL)
    - Implements flow matching loss (not diffusion!)
@@ -226,8 +226,8 @@ NEXT STEPS:
    outputs/checkpoints/final/
 
 5. Use LoRA with diffusers:
-   from diffusers import FluxPipeline
-   pipe = FluxPipeline.from_pretrained("black-forest-labs/FLUX.1-dev")
+   from diffusers import Flux2KleinPipeline
+   pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-base-9B")
    pipe.load_lora_weights("outputs/checkpoints/final")
    pipe("aesthetic style, beautiful landscape")
 """)

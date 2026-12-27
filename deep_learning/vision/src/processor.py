@@ -2,12 +2,16 @@
 Data processing pipeline with aesthetic-focused captioning.
 """
 
+import json
 import os
 from pathlib import Path
+import numpy as np
 from PIL import Image
 import logging
 
+from src.captioner import QwenCaptioner
 from src.config import Config
+from src.scraper import MANIFEST
 
 # Optional imports for BLIP captioning (only needed if caption_mode='blip')
 try:
@@ -30,6 +34,20 @@ AESTHETIC_TRIGGERS = [
     "aesthetic artwork",
     "stylized art"
 ]
+
+
+# Laplacian variance below this is a blurred DeviantArt placeholder. In the first 725
+# favourites, placeholders scored under 8 and the softest real image scored 58.
+MIN_SHARPNESS = 20.0
+
+
+def sharpness(image: Image.Image) -> float:
+    """Variance of the Laplacian, measured at a fixed maximum size."""
+    gray = image.convert("L")
+    gray.thumbnail((768, 768))
+    a = np.asarray(gray, dtype=float)
+    lap = 4 * a[1:-1, 1:-1] - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]
+    return float(lap.var())
 
 
 class DataProcessor:
@@ -80,6 +98,11 @@ class DataProcessor:
             elif image.mode != "RGB":
                 image = image.convert("RGB")
                 
+            # Restricted posts are served as blurred, watermarked previews
+            if sharpness(image) < MIN_SHARPNESS:
+                logger.warning(f"Skipping blurred placeholder: {image_path.name}")
+                return False
+
             # Resize if too large
             max_size = self.config.resolution * 2  # Allow up to 2x target resolution
             if max(image.size) > max_size:
@@ -89,6 +112,9 @@ class DataProcessor:
             output_path = output_dir / image_path.name
             image.save(output_path, "JPEG", quality=95)
             
+            if self.config.caption_mode == "qwen":
+                return True  # captioned afterwards, in one batch
+
             # Generate aesthetic-focused caption
             if self.blip_model is not None:
                 base_caption = self._generate_caption(image)
@@ -144,6 +170,13 @@ class DataProcessor:
             image_files.extend(input_path.glob(f"*{ext}"))
             image_files.extend(input_path.glob(f"*{ext.upper()}"))
             
+        # With a scraper manifest, train on exactly the current favourites.
+        manifest_path = input_path / MANIFEST
+        manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
+        if manifest is not None:
+            image_files = [f for f in image_files if f.name in manifest]
+        image_files = sorted(set(image_files))
+
         logger.info(f"Found {len(image_files)} images to process")
         
         if not image_files:
@@ -154,18 +187,35 @@ class DataProcessor:
         caption_mode = getattr(self.config, 'caption_mode', 'trigger')
         if caption_mode == 'blip':
             self.setup_captioning()
+        elif caption_mode == 'qwen':
+            logger.info("Using Qwen2-VL captions")
         elif caption_mode == 'trigger':
             logger.info("Using aesthetic trigger words only (no BLIP)")
         else:
             logger.warning(f"Unknown caption_mode: {caption_mode}, defaulting to trigger-only")
             
         # Process images
-        processed = 0
+        done = []
         for image_path in image_files:
             if self.process_image(image_path, output_path):
-                processed += 1
-                logger.info(f"Processed: {image_path.name}")
-                
+                done.append(output_path / image_path.name)
+        processed = len(done)
+
+        if caption_mode == 'qwen':
+            captioner = QwenCaptioner(output_path.parent / "captions.jsonl")
+            captioner.caption_all(done)
+            for path in done:
+                tags = (manifest or {}).get(path.name, {}).get("tags", [])
+                path.with_suffix(".txt").write_text(
+                    "\n".join(captioner.captions_for(path.name, tags)) + "\n", encoding="utf-8")
+
+        if manifest is not None:
+            # Drop earlier output for images since unfavourited or now filtered out.
+            keep = {p.stem for p in done}
+            for stale in output_path.iterdir():
+                if stale.suffix in (".jpg", ".txt") and stale.stem not in keep:
+                    stale.unlink()
+
         logger.info(f"Processed {processed}/{len(image_files)} images")
         return processed
 

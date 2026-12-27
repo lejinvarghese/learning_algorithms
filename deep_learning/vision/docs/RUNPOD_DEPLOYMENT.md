@@ -302,9 +302,9 @@ export HF_ENDPOINT=https://hf-mirror.com
 
 # Pre-download model
 python3 << EOF
-from diffusers import FluxPipeline
+from diffusers import Flux2KleinPipeline
 print("Downloading FLUX model...")
-FluxPipeline.from_pretrained("black-forest-labs/FLUX.1-dev")
+Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-base-9B")
 print("✓ Model cached")
 EOF
 ```
@@ -322,12 +322,12 @@ gsutil -m cp -r gs://your-lora-checkpoints/lora-checkpoints/final/ ./my-lora/
 ### Load in Python
 
 ```python
-from diffusers import FluxPipeline
+from diffusers import Flux2KleinPipeline
 import torch
 
 # Load base model
-pipe = FluxPipeline.from_pretrained(
-    "black-forest-labs/FLUX.1-dev",
+pipe = Flux2KleinPipeline.from_pretrained(
+    "black-forest-labs/FLUX.2-klein-base-9B",
     torch_dtype=torch.bfloat16
 ).to("cuda")
 
@@ -338,7 +338,7 @@ pipe.load_lora_weights("./my-lora")
 image = pipe(
     prompt="aesthetic style, beautiful landscape at sunset",
     num_inference_steps=28,
-    guidance_scale=3.5,
+    guidance_scale=4.0,
     height=1024,
     width=1024
 ).images[0]

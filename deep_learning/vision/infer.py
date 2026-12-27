@@ -7,6 +7,8 @@ import random
 import torch
 from diffusers import Flux2KleinPipeline
 
+from src.evaluate import trained_lora_scale
+
 
 DEFAULT_BASE_MODEL = "black-forest-labs/FLUX.2-klein-base-9B"
 DEFAULT_LORA_REPO = "lv12/flux2-klein-aesthetic-lora"
@@ -18,7 +20,8 @@ def main() -> None:
     parser.add_argument("--lora-repo", default=DEFAULT_LORA_REPO,
                         help="Hugging Face LoRA repo (default: %(default)s)")
     parser.add_argument("--no-lora", action="store_true", help="Run the base model without an adapter")
-    parser.add_argument("--lora-scale", type=float, default=1.0)
+    parser.add_argument("--lora-scale", type=float, default=1.0,
+                        help="Strength relative to training; 1.0 = as trained")
     parser.add_argument("--prompt", required=True)
     parser.add_argument("--output", default="generated.png")
     parser.add_argument("--base-model", default=DEFAULT_BASE_MODEL)
@@ -40,7 +43,7 @@ def main() -> None:
     lora_source = None if args.no_lora else (args.lora or args.lora_repo)
     if lora_source:
         pipe.load_lora_weights(lora_source, adapter_name="default")
-        pipe.set_adapters(["default"], adapter_weights=[args.lora_scale])
+        pipe.set_adapters(["default"], adapter_weights=[args.lora_scale * trained_lora_scale(lora_source)])
     pipe.to("cuda")
 
     generator = None

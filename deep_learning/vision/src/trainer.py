@@ -23,6 +23,11 @@ logger = logging.getLogger(__name__)
 # matching Flux2KleinPipeline's own convention.
 TEXT_ENCODER_OUT_LAYERS = (9, 18, 27)
 
+LORA_TARGET_MODULES = (
+    r"transformer_blocks\.\d+\.(attn\.(to_q|to_k|to_v|to_out\.0)|ff\.linear_(in|out))"
+    r"|single_transformer_blocks\.\d+\.attn\.(to_qkv_mlp_proj|to_out)"
+)
+
 
 class LoRATrainer:
     """FLUX.2 Klein LoRA trainer for aesthetic fine-tuning."""
@@ -77,11 +82,9 @@ class LoRATrainer:
         """Setup LoRA configuration for the FLUX.2 transformer."""
         logger.info("Setting up LoRA adapters...")
 
-        # Same attention/feed-forward module naming as FLUX.1's transformer
-        target_modules = [
-            "to_q", "to_k", "to_v", "to_out.0",  # Attention
-            "ff.net.0.proj", "ff.net.2"  # Feed-forward
-        ]
+        # FLUX.2 names, matched in full (PEFT treats a string as a regex). FLUX.1's
+        # "ff.net.*" names match nothing here, and most blocks are single-stream.
+        target_modules = LORA_TARGET_MODULES
 
         lora_config = LoraConfig(
             r=self.config.lora_rank,
@@ -209,26 +212,31 @@ class LoRATrainer:
         captions = batch["caption"]
         batch_size = pixel_values.shape[0]
 
-        # Encode images to latents, matching the pipeline's own deterministic
-        # (argmax/mode) encode + explicit 2x2 patchify. Note: BatchNorm (vae.bn) is
-        # NOT applied here - that normalization is only used by the pipeline for
-        # separate reference/conditioning image tokens (_encode_vae_image). The
-        # primary latents being denoised stay in prepare_latents' raw, unnormalized
-        # patchified space throughout generation, so training must match that.
+        # Encode images to latents (deterministic mode + 2x2 patchify), then normalize
+        # with the VAE's BatchNorm statistics. The transformer denoises in this
+        # normalized space: Flux2KleinPipeline undoes it (latents * std + mean) right
+        # before VAE decode.
         with torch.no_grad():
-            raw_latents = self.vae.encode(pixel_values).latent_dist.mode()
-            latents = self.pipeline._patchify_latents(raw_latents)
+            raw_latents = self.vae.encode(pixel_values.to(self.vae.dtype)).latent_dist.mode()
+            latents = self.pipeline._patchify_latents(raw_latents).float()
+            bn = self.vae.bn
+            bn_mean = bn.running_mean.view(1, -1, 1, 1).to(latents)
+            bn_var = bn.running_var.view(1, -1, 1, 1).to(latents)
+            latents = (latents - bn_mean) / torch.sqrt(bn_var + self.vae.config.batch_norm_eps)
 
         # Text conditioning (Qwen3 sequence embeddings; no pooled projection)
         prompt_embeds, text_ids = self.encode_prompt(captions)
 
-        # Sample noise and timesteps (flow matching uses [0, 1] range), already in
-        # the patchified latent space - matches how the pipeline samples noise.
+        # Flow matching in the convention of FlowMatchEulerDiscreteScheduler, where the
+        # transformer's timestep is sigma: 1 = pure noise, 0 = clean image, and the
+        # predicted velocity is d(x)/d(sigma) = noise - latents. Reversing either one
+        # still gives a decreasing loss, but teaches the LoRA to undo the base model.
         noise = torch.randn_like(latents)
         timesteps = torch.rand(batch_size, device=self.device)
 
-        noisy_latents = (1 - timesteps.view(-1, 1, 1, 1)) * noise + timesteps.view(-1, 1, 1, 1) * latents
-        target = latents - noise
+        sigmas = timesteps.view(-1, 1, 1, 1)
+        noisy_latents = (1 - sigmas) * latents + sigmas * noise
+        target = noise - latents
 
         packed_noisy_latents = self.pipeline._pack_latents(noisy_latents)
         packed_target = self.pipeline._pack_latents(target)
@@ -254,7 +262,6 @@ class LoRATrainer:
         """Train for one epoch."""
         self.transformer.train()
         total_loss = 0.0
-        num_batches = len(dataloader)
 
         progress_bar = tqdm(
             dataloader,
@@ -281,6 +288,15 @@ class LoRATrainer:
             if self.accelerator.sync_gradients:
                 self.global_step += 1
 
+                if (
+                    self.config.save_every_n_steps
+                    and self.global_step % self.config.save_every_n_steps == 0
+                ):
+                    step_path = os.path.join(
+                        self.config.output_dir, "checkpoints", f"step_{self.global_step}"
+                    )
+                    self.save_checkpoint(step_path, upload_to_cloud=False)
+
             # Logging
             total_loss += loss.item()
             avg_loss = total_loss / (step + 1)
@@ -302,7 +318,13 @@ class LoRATrainer:
                     "train/step": self.global_step
                 })
 
-        return total_loss / num_batches
+            if self._reached_max_steps():
+                break
+
+        return total_loss / (step + 1)
+
+    def _reached_max_steps(self) -> bool:
+        return bool(self.config.max_train_steps) and self.global_step >= self.config.max_train_steps
 
     def save_checkpoint(self, save_path: str, upload_to_cloud: bool = True):
         """Save LoRA checkpoint locally and optionally upload to cloud."""
@@ -311,7 +333,9 @@ class LoRATrainer:
         # Unwrap in case Accelerate wrapped the model (e.g. DDP) - a no-op
         # in the single-process case, but always correct to call.
         unwrapped = self.accelerator.unwrap_model(self.transformer)
-        unwrapped.save_pretrained(save_path)
+        # bf16 halves the file size and is the precision the adapter runs at anyway.
+        lora_weights = {k: v.to(torch.bfloat16) for k, v in unwrapped.state_dict().items() if "lora_" in k}
+        unwrapped.save_pretrained(save_path, state_dict=lora_weights)
 
         # Save config
         config_path = os.path.join(save_path, "training_config.yaml")
@@ -359,7 +383,11 @@ class LoRATrainer:
 
             self.pipeline.transformer = transformer
 
-            with torch.no_grad():
+            # merge_adapter() folds the LoRA delta (float32, PEFT's default
+            # autocast_adapter_dtype) into the bf16 base weight, silently
+            # promoting merged layers to float32. autocast() lets ops reconcile
+            # that mix the same way it already does for training's forward pass.
+            with torch.no_grad(), self.accelerator.autocast():
                 for i, prompt in enumerate(prompts):
                     image = self.pipeline(
                         prompt=prompt,
@@ -394,6 +422,8 @@ class LoRATrainer:
         # Calculate total training steps
         num_update_steps_per_epoch = len(dataloader) // self.config.gradient_accumulation_steps
         num_training_steps = num_update_steps_per_epoch * self.config.num_epochs
+        if self.config.max_train_steps:
+            num_training_steps = min(num_training_steps, self.config.max_train_steps)
 
         self.setup_optimizer(num_training_steps)
 
@@ -433,9 +463,13 @@ class LoRATrainer:
             self.save_checkpoint(checkpoint_path)
 
             # Generate validation images
-            if (epoch + 1) % 1 == 0:  # Every epoch
+            if self.config.validate_every_epoch:
                 val_dir = os.path.join(self.config.output_dir, "validation", f"epoch_{epoch + 1}")
                 self.generate_validation_images(validation_prompts, val_dir)
+
+            if self._reached_max_steps():
+                logger.info(f"Reached max_train_steps={self.config.max_train_steps}, stopping")
+                break
 
         # Save final checkpoint
         final_path = os.path.join(self.config.output_dir, "checkpoints", "final")

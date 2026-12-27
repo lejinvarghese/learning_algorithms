@@ -9,7 +9,6 @@ import logging
 import os
 
 from src.config import Config
-from src.trainer import LoRATrainer
 from src.scraper import scrape_deviantart
 from src.processor import process_data
 
@@ -49,6 +48,8 @@ async def run_process(config: Config):
 
 def run_train(config: Config):
     """Run LoRA training."""
+    from src.trainer import LoRATrainer  # needs CUDA-only packages
+
     logger.info("Starting LoRA training...")
     
     # Update data_dir to point to training data
@@ -60,27 +61,31 @@ def run_train(config: Config):
     logger.info("Training completed!")
 
 
-async def run_full_pipeline(config: Config):
-    """Run complete pipeline: scrape -> process -> train."""
-    logger.info("Starting full pipeline...")
+def run_compare(config: Config):
+    """Render the base model and checkpoints side by side."""
+    from src.evaluate import compare_checkpoints
+
+    compare_checkpoints(config)
+
+
+async def run_prepare(config: Config):
+    """Build the training set: scrape -> filter -> caption. No GPU server needed."""
     base_data_dir = config.data_dir
-    
-    # Step 1: Scrape
     scraped = await run_scrape(config)
-    if scraped == 0:
-        logger.error("No images scraped. Exiting.")
-        return
-        
-    # Step 2: Process the raw data in the configured data directory.
     config.data_dir = base_data_dir
     processed = await run_process(config)
-    if processed == 0:
-        logger.error("No images processed. Exiting.")
-        return
-        
-    # Step 3: Train from the processed data in the same configured directory.
+    if not scraped or not processed:
+        raise SystemExit(f"Nothing to train on: {scraped} scraped, {processed} processed")
+
+
+async def run_full_pipeline(config: Config):
+    """Run complete pipeline on one machine: scrape -> process -> train -> compare."""
+    logger.info("Starting full pipeline...")
+    base_data_dir = config.data_dir
+    await run_prepare(config)
     config.data_dir = base_data_dir
     run_train(config)
+    run_compare(config)
 
 
 def main():
@@ -94,9 +99,9 @@ def main():
     )
     parser.add_argument(
         "--mode",
-        choices=["scrape", "process", "train", "full"],
+        choices=["scrape", "process", "prepare", "train", "compare", "full"],
         default="full",
-        help="Mode to run: scrape, process, train, or full pipeline"
+        help="prepare = scrape + process; full = prepare + train + compare"
     )
     parser.add_argument(
         "--log-level",
@@ -127,6 +132,10 @@ def main():
         asyncio.run(run_scrape(config))
     elif args.mode == "process":
         asyncio.run(run_process(config))
+    elif args.mode == "prepare":
+        asyncio.run(run_prepare(config))
+    elif args.mode == "compare":
+        run_compare(config)
     elif args.mode == "train":
         run_train(config)
     elif args.mode == "full":

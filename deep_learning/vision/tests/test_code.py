@@ -38,7 +38,7 @@ def test_config_module():
         # Test creating default config
         config = Config()
         assert config.project_name == "flux-aesthetic-lora"
-        assert config.model_name == "black-forest-labs/FLUX.1-dev"
+        assert config.model_name == "black-forest-labs/FLUX.2-klein-base-9B"
         print_test("Config: Default initialization", True)
 
         # Test loading from YAML

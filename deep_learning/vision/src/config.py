@@ -34,6 +34,8 @@ class Config:
     num_epochs: int = 10
     gradient_accumulation_steps: int = 4
     mixed_precision: str = "bf16"  # bf16, fp16, or no
+    save_every_n_steps: int = 0  # extra checkpoint every N optimizer steps; 0 disables
+    max_train_steps: int = 0  # stop after N optimizer steps; 0 trains for num_epochs
 
     # DeviantArt scraping
     deviantart_url: str = ""
@@ -46,8 +48,20 @@ class Config:
     use_bucketing: bool = True  # Preserve aspect ratios
     bucket_step: int = 64
 
-    # Captioning strategy
-    caption_mode: str = "trigger"  # "trigger" (aesthetic triggers only) or "blip" (BLIP + triggers)
+    # Captioning strategy: "qwen" (plain + short + detailed, no trigger word),
+    # "blip" (BLIP + triggers) or "trigger" (generic phrases only, ignores the image)
+    caption_mode: str = "qwen"
+
+    # Evaluation: base model vs. checkpoints with identical prompts and seed
+    validate_every_epoch: bool = True
+    eval_seed: int = 42
+    eval_max_checkpoints: int = 3
+    eval_prompts: list[str] = field(default_factory=lambda: [
+        "a woman",
+        "a man",
+        "a city",
+        "a cyberpunk city street after rain, neon lights, cinematic composition",
+    ])
 
     # Monitoring
     use_wandb: bool = False
@@ -93,8 +107,8 @@ class Config:
             errors.append(f"mixed_precision must be 'bf16', 'fp16', or 'no', got: {self.mixed_precision}")
 
         # Check caption mode
-        if self.caption_mode not in ["trigger", "blip"]:
-            errors.append(f"caption_mode must be 'trigger' or 'blip', got: {self.caption_mode}")
+        if self.caption_mode not in ["qwen", "trigger", "blip"]:
+            errors.append(f"caption_mode must be 'qwen', 'trigger' or 'blip', got: {self.caption_mode}")
 
         if errors:
             raise ValueError("Configuration validation failed:\n" + "\n".join(f"  - {e}" for e in errors))

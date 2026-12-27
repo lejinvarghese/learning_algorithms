@@ -13,12 +13,14 @@ import base64
 import json
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 try:
     from runpod.api.rest import run_rest_request
+    from runpod.error import RateLimitError
 except ImportError as exc:  # pragma: no cover - exercised by setup, not tests
     raise SystemExit("Install the local helper dependency with: pip install runpod python-dotenv") from exc
 
@@ -51,6 +53,10 @@ def exec_command(
     for attempt in range(retries):
         try:
             return request("POST", f"/v2/pods/{pod_id}/exec", json=body)
+        except RateLimitError as exc:  # refused before running, so always safe to repeat
+            if attempt == retries - 1:
+                raise
+            time.sleep(max(exc.retry_after or 0, 5))
         except Exception as exc:
             message = str(exc).lower()
             if any(marker in message for marker in ("starting", "503", "not available")) and attempt < retries - 1:
@@ -79,15 +85,27 @@ def upload(pod_id: str, local_path: Path, remote_path: str) -> None:
 def download(pod_id: str, remote_path: str, local_path: Path) -> None:
     result = exec_command(pod_id, ["sh", "-c", f"wc -c < '{remote_path}'"], timeout=15)
     size = int(result["stdout"].strip())
-    chunks: list[bytes] = []
-    for offset in range(0, size, 700_000):
-        code = (
-            "import sys,base64;f=open(sys.argv[1],'rb');f.seek(int(sys.argv[2]));"
-            "sys.stdout.write(base64.b64encode(f.read(700000)).decode())"
-        )
-        result = exec_command(pod_id, ["python3", "-c", code, remote_path, str(offset)])
-        chunks.append(base64.b64decode(result["stdout"]))
-    local_path.write_bytes(b"".join(chunks))
+    code = (
+        "import sys,base64;f=open(sys.argv[1],'rb');f.seek(int(sys.argv[2]));"
+        "sys.stdout.write(base64.b64encode(f.read(700000)).decode())"
+    )
+
+    def fetch(offset: int) -> bytes:
+        for attempt in range(6):
+            try:
+                result = exec_command(pod_id, ["python3", "-c", code, remote_path, str(offset)])
+                chunk = base64.b64decode(result["stdout"])
+                if len(chunk) != min(700_000, size - offset):
+                    raise RuntimeError(f"incomplete chunk at {offset} of {remote_path}")
+                return chunk
+            except Exception:
+                if attempt == 5:
+                    raise
+                time.sleep(5)
+
+    with ThreadPoolExecutor(4) as pool, local_path.open("wb") as out:
+        for chunk in pool.map(fetch, range(0, size, 700_000)):  # results arrive in order
+            out.write(chunk)
     print(f"Downloaded {size} bytes to {local_path}")
 
 

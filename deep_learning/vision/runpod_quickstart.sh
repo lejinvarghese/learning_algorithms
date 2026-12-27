@@ -64,7 +64,7 @@ project_name: "flux-lora-runpod-$(date +%Y%m%d-%H%M)"
 output_dir: "/workspace/outputs"
 data_dir: "/workspace/data"
 
-model_name: "black-forest-labs/FLUX.1-dev"
+model_name: "black-forest-labs/FLUX.2-klein-base-9B"
 
 lora_rank: 16
 lora_alpha: 16.0

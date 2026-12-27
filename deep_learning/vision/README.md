@@ -5,11 +5,49 @@ Train personalized FLUX LoRA adapters from your DeviantArt favorites. Optimized 
 ## ✨ Features
 
 - 🎨 **DeviantArt Scraping** - Automatically download images from your favorites
-- 🤖 **Smart Captioning** - Aesthetic-focused triggers or BLIP captions
-- 🚀 **FLUX Training** - Modern flow matching with dual text encoders (CLIP + T5)
+- 🤖 **Captioning** - Plain, short and detailed captions from Qwen2-VL
+- 🚀 **FLUX.2 Training** - Flow matching with the Qwen3 text encoder
 - ☁️ **Cloud Ready** - One-command RunPod deployment
 - 💾 **GCS Integration** - Automatic checkpoint upload to Google Cloud Storage
 - 📊 **W&B Monitoring** - Track training progress in real-time
+
+## 🔁 Weekly pipeline
+
+One command, from your DeviantArt favourites to a base-vs-LoRA comparison:
+
+```bash
+venv/bin/python scripts/runpod_full_pipeline.py
+```
+
+| Stage | Where | What it does |
+|---|---|---|
+| Scrape | this machine | Downloads new favourites, with their tags, into `data/weekly/raw` |
+| Filter | this machine | Skips the blurred previews DeviantArt serves for restricted posts |
+| Caption | this machine | Qwen2-VL: a plain, a short and a detailed caption per image; cached |
+| Train | RunPod | Trains a new LoRA from the base model on all current favourites |
+| Compare | RunPod | Renders the base model and three checkpoints with the same prompts and seed |
+| Download | this machine | `runs/<date>/`: comparison grid, compared checkpoints, log, config |
+
+All settings are in `runpod_weekly.yaml`. Put `DEVIANTART_CLIENT_ID`, `DEVIANTART_CLIENT_SECRET`,
+`RUNPOD_API_KEY` and `HF_TOKEN` in `.env` or the environment. The pod is terminated when the run
+ends, fails or passes `--max-hours`, but only while this machine stays awake and online.
+
+```bash
+venv/bin/python scripts/runpod_full_pipeline.py --prepare-only   # data stages only, free
+venv/bin/python scripts/runpod_full_pipeline.py --max-steps 4    # cheap end-to-end check
+venv/bin/python -m pytest tests/test_pipeline.py tests/test_flow_objective.py
+```
+
+Publish a run's LoRA to Hugging Face, or export it as a single file for tools such as mflux:
+
+```bash
+venv/bin/python scripts/publish_lora.py runs/<date> --upload
+venv/bin/python scripts/export_lora.py runs/<date>/checkpoints/final my_lora.safetensors
+```
+
+Captions use no trigger word, so the style applies to ordinary prompts such as "a woman".
+Diffusers ignores the rsLoRA setting in these checkpoints; `infer.py` and the comparison correct
+for it, so use them (or multiply the adapter weight by `sqrt(rank)`) to get the trained strength.
 
 ## 🚀 Quick Start
 
@@ -109,7 +147,9 @@ flux-lora-training/
 ├── src/
 │   ├── config.py            # Configuration management
 │   ├── scraper.py           # DeviantArt OAuth2 scraper
-│   ├── processor.py         # Image processing & captioning
+│   ├── processor.py         # Image processing & blur filter
+│   ├── captioner.py         # Qwen2-VL captions
+│   ├── evaluate.py          # Same-seed checkpoint comparison
 │   ├── dataset.py           # PyTorch dataset with bucketing
 │   ├── trainer.py           # FLUX LoRA trainer
 │   └── cloud_storage.py     # GCS integration
@@ -131,13 +171,14 @@ flux-lora-training/
 ## 🎯 Usage Modes
 
 ```bash
-# Full pipeline (scrape → process → train)
+# Full pipeline on one GPU machine (scrape → process → train → compare)
 python main.py --mode full --config config.yaml
 
 # Individual stages
 python main.py --mode scrape --config config.yaml   # Download images
 python main.py --mode process --config config.yaml  # Process & caption
 python main.py --mode train --config config.yaml    # Train LoRA
+python main.py --mode compare --config config.yaml  # Base vs. checkpoints
 ```
 
 ## ⚙️ Configuration
@@ -159,7 +200,7 @@ mixed_precision: "bf16"
 # Data
 max_images: 200
 resolution: 1024
-caption_mode: "trigger"  # or "blip"
+caption_mode: "qwen"  # or "blip", "trigger"
 
 # Cloud Storage
 use_gcs: true
@@ -180,7 +221,7 @@ The published adapter is available at [lv12/flux2-klein-aesthetic-lora](https://
 
 ```bash
 python infer.py \
-  --prompt "aesthetic style, beautiful landscape at sunset" \
+  --prompt "a woman" \
   --output output.png \
   --steps 28 \
   --guidance-scale 4.0
@@ -193,24 +234,6 @@ Use `--lora ./my-lora` for a local adapter, or `--no-lora` for a base-model comp
 - **[RunPod Deployment Guide](docs/RUNPOD_DEPLOYMENT.md)** - Complete deployment walkthrough
 - **[Validation Report](docs/VALIDATION_REPORT.md)** - Code testing and validation results
 - **[Test Scripts](tests/)** - Validation and testing utilities
-
-### Repeatable RunPod one-epoch pipeline
-
-The repository includes a REST-based workflow that does not require SSH. It downloads fresh favorites, processes them, trains for one epoch, generates a test image, downloads that image, and terminates the pod.
-
-```bash
-cd vision
-python -m pip install runpod python-dotenv
-export RUNPOD_API_KEY=...
-export HF_TOKEN=...
-export DEVIANTART_CLIENT_ID=...
-export DEVIANTART_CLIENT_SECRET=...
-bash scripts/runpod_full_pipeline.sh
-```
-
-The script uses `runpod_one_epoch.yaml`, the pinned environment in `scripts/runpod_setup.sh`, and the REST helper in `scripts/runpod_api.py`. Set `KEEP_POD=1` to leave the pod running for inspection, or set `POD_ID=<existing-id>` to reuse a ready pod.
-
-`runpod_one_epoch.yaml` sets `max_images: 0`, which means download favorites until DeviantArt returns no more results. Set it to a positive number when you intentionally want a bounded smoke test.
 
 ## 💡 Next Steps
 
@@ -240,11 +263,10 @@ bash runpod_quickstart.sh
 gsutil -m cp -r gs://your-bucket/lora-checkpoints/final/ ./my-lora/
 
 # Test the published LoRA with the exact FLUX.2 Klein base used for training
-python infer.py --prompt "aesthetic style, portrait" --output test.png
+python infer.py --prompt "a woman" --output test.png
 ```
 
 ### 4. Iterate & Improve
-- Try different caption modes (`trigger` vs `blip`)
 - Adjust LoRA rank (8, 16, 32)
 - Experiment with learning rate and epochs
 - Train on different image collections
@@ -255,11 +277,6 @@ python infer.py --prompt "aesthetic style, portrait" --output test.png
 ```yaml
 batch_size: 1
 resolution: 768  # reduce from 1024
-```
-
-### Slow Training
-```yaml
-caption_mode: "trigger"  # faster than BLIP
 ```
 
 ### GCS Upload Fails

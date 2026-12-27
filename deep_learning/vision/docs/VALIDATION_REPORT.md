@@ -84,7 +84,7 @@ All required files are present and correctly structured:
 **Result:** Successfully processed 1 test image with caption "aesthetic style"
 
 ### Stage 3: Training (`src/trainer.py`)
-- ✅ FLUX.1-dev model loading
+- ✅ FLUX.2 Klein model loading
 - ✅ LoRA adapter configuration (rank=16, alpha=16)
 - ✅ Dual text encoders (CLIP-L + T5-XXL)
 - ✅ Flow matching loss implementation
@@ -116,9 +116,9 @@ use_rslora: True           # Rank-stabilized initialization
 ### Flow Matching Loss
 FLUX uses flow matching instead of traditional diffusion:
 ```python
-# Interpolate between noise and data
-noisy_latents = (1 - t) * noise + t * latents
-target = latents - noise  # Velocity target
+# t is sigma: 1 = pure noise, 0 = clean (BatchNorm-normalized) latents
+noisy_latents = (1 - t) * latents + t * noise
+target = noise - latents  # Velocity target
 ```
 
 ### Aesthetic Triggers
@@ -211,10 +211,10 @@ python main.py --mode train --config config.yaml
 After training, LoRA weights will be saved to `outputs/checkpoints/final/`
 
 ```python
-from diffusers import FluxPipeline
+from diffusers import Flux2KleinPipeline
 
 # Load base model
-pipe = FluxPipeline.from_pretrained("black-forest-labs/FLUX.1-dev")
+pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-base-9B")
 
 # Load your trained LoRA
 pipe.load_lora_weights("outputs/checkpoints/final")

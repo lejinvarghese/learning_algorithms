@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Tuple
 import logging
 import math
+import random
 
 logger = logging.getLogger(__name__)
 
@@ -138,12 +139,13 @@ class LoRADataset(Dataset):
         }
 
     def _load_caption(self, image_path: Path) -> str:
-        """Load caption from corresponding text file."""
+        """Load a caption; if the file has several lines, pick one at random."""
         caption_path = image_path.with_suffix(self.caption_ext)
 
         if caption_path.exists():
             with open(caption_path, 'r', encoding='utf-8') as f:
-                caption = f.read().strip()
+                lines = [line.strip() for line in f if line.strip()]
+            caption = random.choice(lines) if lines else ""
         else:
             # Fallback to filename
             caption = image_path.stem.replace('_', ' ').replace('-', ' ')
